@@ -1,0 +1,42 @@
+{
+  "name": "caselook",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "A quiet, offline-first algorithm trainer with OLL, PLL and optional timing. No backend.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check:cubes": "node scripts/check-cases.ts",
+    "generate:diagrams": "node scripts/generate-diagrams.ts",
+    "generate:icons": "node scripts/generate-icons.ts",
+    "format": "prettier --write src tests scripts *.ts *.json *.md .github",
+    "format:check": "prettier --check src tests scripts *.ts *.json *.md .github"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "cubing": "^0.66.1",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.3.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.4",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.18"
+  }
+}

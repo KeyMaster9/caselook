@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Caselook — Algorithm practice",
+  "short_name": "Caselook",
+  "description": "One case at a time. Offline OLL and PLL practice, with optional timing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101010",
+  "background_color": "#101010",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
