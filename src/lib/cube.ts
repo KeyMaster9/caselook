@@ -219,8 +219,11 @@ function parity(values: number[]): number {
   return inversions % 2;
 }
 
+// Tidies generated moves for display: trigger brackets are expanded, because a scramble is
+// executed move by move and an inverted grouping cannot be read off the page.
 function displayAlgorithm(algorithm: Alg): string {
   return algorithm
+    .expand()
     .toString()
     .replace(/\b([URFDLBMESxyzurfdlb]w?)2'/g, (_move, face: string) => `${face}2`);
 }
@@ -278,13 +281,16 @@ async function createSetup(
       throw new Error('The generated scramble did not match the selected case. Please try again.');
     }
   }
-  const solution = displayAlgorithm(
-    new Alg(auf)
-      .invert()
-      .concat(new Alg(rotation).invert())
-      .concat(parsed)
-      .concat(new Alg(finalAuf).invert()),
-  );
+  // Only the generated setup moves are tidied; the saved algorithm keeps the notation it was
+  // written in, so grips such as U2' and trigger brackets survive to the practice screen.
+  const solution = [
+    displayAlgorithm(new Alg(auf).invert()),
+    displayAlgorithm(new Alg(rotation).invert()),
+    parsed.toString(),
+    displayAlgorithm(new Alg(finalAuf).invert()),
+  ]
+    .filter((part) => part.length > 0)
+    .join(' ');
   return {
     caseId: definition.id,
     label: definition.label,
