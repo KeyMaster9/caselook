@@ -4,6 +4,11 @@ import { isCubeColor, type CubeColor } from './colors';
 import { isThemePreference, type ThemePreference } from './theme';
 import { defaultAccuracyData, parseAccuracyData, type AccuracyData } from './accuracy';
 import { createExecutionHistory, parseExecutionHistory, type ExecutionHistory } from './execution';
+import {
+  createBeginnerState,
+  parseBeginnerState,
+  type BeginnerLearningState,
+} from '../training/beginner';
 
 export type CaseStatus = 'new' | 'learning' | 'known';
 export type ScrambleStyle = 'random-state' | 'quick';
@@ -38,6 +43,7 @@ export interface PracticeData extends SetProgress {
 export interface AppData {
   version: 2;
   activeSetId: string;
+  beginner: BeginnerLearningState;
   sets: Record<string, SetProgress>;
   settings: Settings;
 }
@@ -71,6 +77,7 @@ export function createDefaultData(): AppData {
   return {
     version: 2,
     activeSetId: DEFAULT_SET_ID,
+    beginner: createBeginnerState(),
     sets: Object.fromEntries(algorithmSets.map((set) => [set.id, createSetProgress(set)])),
     settings: {
       theme: 'system',
@@ -166,6 +173,7 @@ export function parseData(text: string): AppData {
     for (const id of Object.keys(value.sets)) getAlgorithmSet(id);
     getAlgorithmSet(value.activeSetId);
     data.activeSetId = value.activeSetId;
+    data.beginner = parseBeginnerState(value.beginner);
     for (const set of algorithmSets) {
       // Missing packs are initialised, allowing older v2 backups to predate newly added sets.
       if (Object.hasOwn(value.sets, set.id))

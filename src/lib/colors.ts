@@ -31,8 +31,14 @@ export function colorName(color: CubeColor): string {
   return color[0].toUpperCase() + color.slice(1);
 }
 
-export function cubeOrientation(up: CubeColor) {
-  const front: CubeColor = up === 'white' || up === 'yellow' ? 'green' : 'white';
+export function adjacentCubeColors(up: CubeColor): CubeColor[] {
+  return cubeColors.filter((color) => color !== up && color !== opposites[up]);
+}
+
+export function cubeOrientation(up: CubeColor, chosenFront?: CubeColor) {
+  const front: CubeColor = chosenFront ?? (up === 'white' || up === 'yellow' ? 'green' : 'white');
+  if (!adjacentCubeColors(up).includes(front))
+    throw new Error('Top and front must be adjacent cube colours.');
   const [ux, uy, uz] = normals[up];
   const [fx, fy, fz] = normals[front];
   const rightNormal = [uy * fz - uz * fy, uz * fx - ux * fz, ux * fy - uy * fx];

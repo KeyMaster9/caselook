@@ -412,11 +412,14 @@ test('all three screens fit narrow phones, tablets and desktops', async ({ page 
   }
 });
 
-test('training path offers only 3×3 CFOP OLL/PLL and keeps progress separate', async ({ page }) => {
+test('training path defaults to 3×3 CFOP OLL/PLL and keeps progress separate', async ({ page }) => {
   await page.goto('/#cases');
   await page.getByRole('button', { name: 'Configure puzzle and practice', exact: true }).click();
   await expect(page.getByLabel('Puzzle', { exact: true }).locator('option')).toHaveText(['3×3']);
-  await expect(page.getByLabel('Method', { exact: true }).locator('option')).toHaveText(['CFOP']);
+  await expect(page.getByLabel('Method', { exact: true }).locator('option')).toHaveText([
+    'CFOP',
+    'Beginner’s method',
+  ]);
   await expect(page.getByLabel('Algorithm set', { exact: true }).locator('option')).toHaveText([
     'OLL · 57 cases',
     'PLL · 21 cases',

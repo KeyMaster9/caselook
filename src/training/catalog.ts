@@ -6,7 +6,14 @@ export const puzzles: PuzzleDefinition[] = [
   {
     id: '333',
     name: '3×3',
-    methods: [{ id: 'cfop', name: 'CFOP', description: 'Cross, F2L, OLL, PLL' }],
+    methods: [
+      { id: 'cfop', name: 'CFOP', description: 'Cross, F2L, OLL, PLL' },
+      {
+        id: 'beginner',
+        name: 'Beginner’s method',
+        description: 'Learn a first solve, one layer at a time.',
+      },
+    ],
   },
 ];
 

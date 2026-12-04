@@ -28,6 +28,9 @@ import Settings from './components/Settings';
 import TrainingPath from './components/TrainingPath';
 import { CubeColorContext } from './hooks/useCubeColors';
 import Modal from './components/Modal';
+import BeginnerLearning from './components/BeginnerLearning';
+import CrossPreferences from './components/CrossPreferences';
+import { beginnerSteps, getBeginnerStep, type BeginnerStepId } from './training/beginner';
 
 type Page = 'practice' | 'cases' | 'settings';
 
@@ -55,8 +58,23 @@ export default function App() {
   const set = getAlgorithmSet(data.activeSetId);
   const practiceData = getPracticeData(data);
   const selectedCount = getPracticeIds(practiceData, set).length;
+  const beginnerStep = data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
+  const cubeLessonActive =
+    ['first-cross', 'first-corners', 'middle-edges'].includes(beginnerStep?.id ?? '') &&
+    page === 'practice';
   const puzzle = puzzles.find((entry) => entry.id === set.puzzleId)!;
-  const method = puzzle.methods.find((entry) => entry.id === set.methodId)!;
+  const method = puzzle.methods.find(
+    (entry) => entry.id === (beginnerStep ? 'beginner' : set.methodId),
+  )!;
+  const visibleNavigation = navigation.map((entry) => ({
+    ...entry,
+    label:
+      beginnerStep && entry.id === 'practice'
+        ? 'Learn'
+        : beginnerStep && entry.id === 'cases'
+          ? 'Learning path'
+          : entry.label,
+  }));
   const updatePractice = useCallback(
     (change: (previous: PracticeData) => PracticeData) => {
       update((previous) => {
@@ -121,10 +139,17 @@ export default function App() {
     setFocusExecution(history);
     setEditingId(id);
   }
+  function selectBeginnerStep(stepId: BeginnerStepId) {
+    setEditingId(null);
+    update((previous) => ({
+      ...previous,
+      beginner: { ...previous.beginner, active: true, stepId },
+    }));
+  }
 
   return (
     <CubeColorContext.Provider value={data.settings.lastLayerColor}>
-      <div className="app-shell">
+      <div className={`app-shell ${cubeLessonActive ? 'app-shell--cube-lesson' : ''}`}>
         <a
           href="#main-content"
           className="skip-link solve-focus-fade"
@@ -144,7 +169,7 @@ export default function App() {
           </a>
           <div className="sidebar-section-label">A LITTLE EVERY DAY</div>
           <nav aria-label="Main navigation">
-            {navigation.map(({ id, label, icon: Icon }) => (
+            {visibleNavigation.map(({ id, label, icon: Icon }) => (
               <a
                 key={id}
                 href={`#${id}`}
@@ -153,28 +178,49 @@ export default function App() {
               >
                 <Icon size={19} strokeWidth={1.7} />
                 {label}
-                {id === 'cases' && <span className="nav-count">{set.cases.length}</span>}
+                {id === 'cases' && (
+                  <span className="nav-count">
+                    {beginnerStep ? beginnerSteps.length : set.cases.length}
+                  </span>
+                )}
               </a>
             ))}
           </nav>
           <div className="sidebar-progress">
-            <div className="sidebar-progress-heading">
-              <span>Your {set.name} practice set</span>
-              <strong>
-                {selectedCount}
-                <span>/{set.cases.length}</span>
-              </strong>
-            </div>
-            <div className="progress-track">
-              <span
-                className="progress-known"
-                style={{ width: `${(selectedCount / set.cases.length) * 100}%` }}
-              />
-            </div>
-            <p>
-              <span className="status-dot status-dot--known" />
-              {selectedCount} selected for practice
-            </p>
+            {beginnerStep ? (
+              <>
+                <div className="sidebar-progress-heading">
+                  <span>Your beginner learning path</span>
+                </div>
+                <p>
+                  Viewing step {beginnerSteps.indexOf(beginnerStep) + 1} of {beginnerSteps.length}
+                </p>
+                <p>
+                  Your place is saved. Learn the cross, corners and middle edges with animated
+                  lessons.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="sidebar-progress-heading">
+                  <span>Your {set.name} practice set</span>
+                  <strong>
+                    {selectedCount}
+                    <span>/{set.cases.length}</span>
+                  </strong>
+                </div>
+                <div className="progress-track">
+                  <span
+                    className="progress-known"
+                    style={{ width: `${(selectedCount / set.cases.length) * 100}%` }}
+                  />
+                </div>
+                <p>
+                  <span className="status-dot status-dot--known" />
+                  {selectedCount} selected for practice
+                </p>
+              </>
+            )}
           </div>
           <div className="sidebar-bottom">
             <div className="sidebar-mantra">
@@ -207,7 +253,7 @@ export default function App() {
               <span>
                 <strong>{puzzle.name}</strong>
                 <small>
-                  {method.name} · {set.name}
+                  {method.name} · {beginnerStep ? beginnerStep.shortName : set.name}
                 </small>
               </span>
               <ChevronDown size={15} />
@@ -252,10 +298,41 @@ export default function App() {
             {page !== 'practice' && (
               <button className="back-link text-button" onClick={() => navigate('practice')}>
                 <ArrowLeft size={14} />
-                Back to practice
+                {beginnerStep ? 'Back to learning' : 'Back to practice'}
               </button>
             )}
-            {page === 'practice' && (
+            {beginnerStep && page !== 'settings' && (
+              <BeginnerLearning
+                paused={setupOpen}
+                stepId={beginnerStep.id}
+                crossPreferences={data.beginner.cross}
+                cornerPreferences={data.beginner.corners}
+                middleEdgePreferences={data.beginner.middleEdges}
+                onMiddleEdgePreferences={(middleEdges) =>
+                  update((previous) => ({
+                    ...previous,
+                    beginner: { ...previous.beginner, middleEdges },
+                  }))
+                }
+                onCornerPreferences={(corners) =>
+                  update((previous) => ({
+                    ...previous,
+                    beginner: { ...previous.beginner, corners },
+                  }))
+                }
+                onCrossPreferences={(cross) =>
+                  update((previous) => ({ ...previous, beginner: { ...previous.beginner, cross } }))
+                }
+                overview={page === 'cases'}
+                onStep={(id) => {
+                  selectBeginnerStep(id);
+                  navigate('practice');
+                  window.scrollTo({ top: 0, behavior: 'instant' });
+                }}
+                onOverview={() => navigate('cases')}
+              />
+            )}
+            {!beginnerStep && page === 'practice' && (
               <PracticeModes
                 key={set.id}
                 set={set}
@@ -267,7 +344,7 @@ export default function App() {
                 notify={notify}
               />
             )}
-            {page === 'cases' && (
+            {!beginnerStep && page === 'cases' && (
               <CaseLibrary
                 key={set.id}
                 set={set}
@@ -283,16 +360,17 @@ export default function App() {
               <Settings data={data} update={update} pwa={pwa} notify={notify} />
             )}
             <footer className="page-footer solve-focus-fade">
-              <span>One case at a time.</span>
+              <span>{beginnerStep ? 'One step at a time.' : 'One case at a time.'}</span>
               <span>
                 <BookOpen size={12} />
-                {puzzle.name} · {method.name} · {set.name} · {set.cases.length} cases
+                {puzzle.name} · {method.name} ·{' '}
+                {beginnerStep ? '7-step learning path' : `${set.name} · ${set.cases.length} cases`}
               </span>
             </footer>
           </main>
         </div>
         <nav className="mobile-nav solve-focus-fade" aria-label="Mobile navigation">
-          {navigation.map(({ id, label, icon: Icon }) => (
+          {visibleNavigation.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
               href={`#${id}`}
@@ -302,7 +380,9 @@ export default function App() {
               aria-current={page === id ? 'page' : undefined}
             >
               <Icon size={20} strokeWidth={1.7} />
-              <span>{label === 'Case library' ? 'Cases' : label}</span>
+              <span>
+                {label === 'Case library' ? 'Cases' : label === 'Learning path' ? 'Steps' : label}
+              </span>
             </a>
           ))}
         </nav>
@@ -320,28 +400,46 @@ export default function App() {
           >
             <TrainingPath
               set={set}
+              beginner={data.beginner}
+              onBeginnerChange={selectBeginnerStep}
               onChange={(id) => {
                 setEditingId(null);
-                update((previous) => ({ ...previous, activeSetId: id }));
+                update((previous) => ({
+                  ...previous,
+                  activeSetId: id,
+                  beginner: { ...previous.beginner, active: false },
+                }));
               }}
             />
-            <p className="modal-copy">
-              {selectedCount} {set.name} cases in your practice set. Pick a puzzle, method and step
-              here, then choose the cases you want to drill.
-            </p>
-            <label className="editor-selection">
-              <input
-                type="checkbox"
-                checked={data.settings.timerEnabled}
-                onChange={(event) =>
-                  update((previous) => ({
-                    ...previous,
-                    settings: { ...previous.settings, timerEnabled: event.target.checked },
-                  }))
+            {beginnerStep && (
+              <CrossPreferences
+                firstLayerOnBottom={beginnerStep?.id === 'middle-edges'}
+                value={data.beginner.cross}
+                onChange={(cross) =>
+                  update((previous) => ({ ...previous, beginner: { ...previous.beginner, cross } }))
                 }
               />
-              <span>Practice timer · hold to start</span>
-            </label>
+            )}
+            <p className="modal-copy">
+              {beginnerStep
+                ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons with colour choices and move explanations. The remaining steps currently show their goals and checks.'
+                : `${selectedCount} ${set.name} cases in your practice set. Pick a puzzle, method and step here, then choose the cases you want to drill.`}
+            </p>
+            {!beginnerStep && (
+              <label className="editor-selection">
+                <input
+                  type="checkbox"
+                  checked={data.settings.timerEnabled}
+                  onChange={(event) =>
+                    update((previous) => ({
+                      ...previous,
+                      settings: { ...previous.settings, timerEnabled: event.target.checked },
+                    }))
+                  }
+                />
+                <span>Practice timer · hold to start</span>
+              </label>
+            )}
             <div className="setup-sheet-actions">
               <button
                 className="button button--subtle"
@@ -351,7 +449,7 @@ export default function App() {
                 }}
               >
                 <Grid2X2 size={16} />
-                Choose cases
+                {beginnerStep ? 'View learning path' : 'Choose cases'}
               </button>
               <button
                 className="text-button"

@@ -80,7 +80,11 @@ test('real touch holds require release to start and a tap stops without a ghost 
   await expect(page.getByTestId('timer-value')).toHaveText('0.00');
   await touch.down();
   await page.clock.runFor(350);
-  await expect(page.locator('.timer-heading > span:last-child')).toHaveText('Release to start');
+  await expect(
+    page
+      .getByRole('region', { name: 'Practice timer' })
+      .getByRole('status', { includeHidden: true }),
+  ).toHaveText('Release to start');
   await expect(page.getByTestId('timer-value')).toHaveText('0.00');
   await touch.up();
   await expect(page.getByRole('button', { name: 'Stop timer', exact: true })).toBeVisible();
@@ -106,9 +110,11 @@ test('long pressing timer digits cannot select text or open a menu, and does not
   await expect(page.getByTestId('timer-value')).toHaveCSS('user-select', 'none');
   await expect(page.locator('.timer-instruction')).toHaveCSS('user-select', 'none');
   await touch.down();
-  await expect(page.getByRole('region', { name: 'Practice timer' }).getByRole('status')).toHaveText(
-    'Release to start',
-  );
+  await expect(
+    page
+      .getByRole('region', { name: 'Practice timer' })
+      .getByRole('status', { includeHidden: true }),
+  ).toHaveText('Release to start');
   // Keep a genuine touch held long enough for the browser's normal long-press gesture.
   await page.waitForTimeout(650);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('');

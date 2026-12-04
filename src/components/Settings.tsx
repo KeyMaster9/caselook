@@ -350,8 +350,8 @@ export default function Settings({ data, update, pwa, notify }: SettingsProps) {
               <div>
                 <strong>Take your practice set with you</strong>
                 <p>
-                  Your statuses, preferred algorithms and settings live in this browser. Export them
-                  before changing devices or clearing browser data.
+                  Your statuses, preferred algorithms, beginner learning place and settings live in
+                  this browser. Export them before changing devices or clearing browser data.
                 </p>
               </div>
               <div className="button-row">
