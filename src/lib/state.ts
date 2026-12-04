@@ -26,6 +26,8 @@ export interface Settings {
   timerEnabled: boolean;
   hideCaseUntilReveal: boolean;
   scrambleStyle: ScrambleStyle;
+  /** False only until the first-run question has been answered. Older saves count as answered. */
+  setupComplete: boolean;
 }
 export interface SetProgress {
   cases: Record<number, CaseProgress>;
@@ -87,8 +89,15 @@ export function createDefaultData(): AppData {
       timerEnabled: false,
       hideCaseUntilReveal: true,
       scrambleStyle: 'random-state',
+      setupComplete: true,
     },
   };
+}
+
+/** A browser with no save at all: the only case that should meet the first-run question. */
+export function createFirstRunData(): AppData {
+  const data = createDefaultData();
+  return { ...data, settings: { ...data.settings, setupComplete: false } };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -212,6 +221,9 @@ export function parseData(text: string): AppData {
   if (settings.scrambleStyle !== 'random-state' && settings.scrambleStyle !== 'quick')
     throw new Error('The saved scramble style is invalid.');
   data.settings.scrambleStyle = settings.scrambleStyle;
+  // Anyone with a save has already been using the app, so never ask them the first-run question.
+  data.settings.setupComplete =
+    settings.setupComplete === undefined ? true : Boolean(settings.setupComplete);
   return data;
 }
 

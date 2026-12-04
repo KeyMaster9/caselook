@@ -26,6 +26,7 @@ import CaseLibrary from './components/CaseLibrary';
 import PracticeModes from './components/PracticeModes';
 import Settings from './components/Settings';
 import TrainingPath from './components/TrainingPath';
+import FirstRunSetup from './components/FirstRunSetup';
 import { CubeColorContext } from './hooks/useCubeColors';
 import Modal from './components/Modal';
 import BeginnerLearning from './components/BeginnerLearning';
@@ -59,9 +60,8 @@ export default function App() {
   const practiceData = getPracticeData(data);
   const selectedCount = getPracticeIds(practiceData, set).length;
   const beginnerStep = data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
-  const cubeLessonActive =
-    ['first-cross', 'first-corners', 'middle-edges'].includes(beginnerStep?.id ?? '') &&
-    page === 'practice';
+  // Every beginner step is a full-height 3D lesson now, so they all use the cube-lesson shell.
+  const cubeLessonActive = beginnerStep !== null && page === 'practice';
   const puzzle = puzzles.find((entry) => entry.id === set.puzzleId)!;
   const method = puzzle.methods.find(
     (entry) => entry.id === (beginnerStep ? 'beginner' : set.methodId),
@@ -149,6 +149,7 @@ export default function App() {
 
   return (
     <CubeColorContext.Provider value={data.settings.lastLayerColor}>
+      {!data.settings.setupComplete && <FirstRunSetup data={data} onChoose={update} />}
       <div className={`app-shell ${cubeLessonActive ? 'app-shell--cube-lesson' : ''}`}>
         <a
           href="#main-content"
@@ -312,6 +313,13 @@ export default function App() {
                   update((previous) => ({
                     ...previous,
                     beginner: { ...previous.beginner, middleEdges },
+                  }))
+                }
+                lastLayerPreferences={data.beginner.lastLayer}
+                onLastLayerPreferences={(lastLayer) =>
+                  update((previous) => ({
+                    ...previous,
+                    beginner: { ...previous.beginner, lastLayer },
                   }))
                 }
                 onCornerPreferences={(corners) =>

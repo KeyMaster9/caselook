@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   createDefaultData,
+  createFirstRunData,
   parseData,
   STORAGE_KEY,
   LEGACY_STORAGE_KEY,
@@ -10,7 +11,8 @@ import {
 function initialState(): { data: AppData; error: string | null } {
   try {
     const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-    return { data: stored ? parseData(stored) : createDefaultData(), error: null };
+    // No save at all means a genuinely new browser, which is the only time we ask how to start.
+    return { data: stored ? parseData(stored) : createFirstRunData(), error: null };
   } catch {
     return {
       data: createDefaultData(),

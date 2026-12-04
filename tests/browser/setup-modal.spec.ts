@@ -1,4 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createDefaultData } from '../../src/lib/state';
+
+/**
+ * This suite exercises someone who has already been set up. The first-run question that a brand
+ * new browser sees has its own spec; seeding a default save keeps it out of the way here.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((saved) => {
+    if (!localStorage.getItem('afterlook.v2') && !localStorage.getItem('afterlook.v1'))
+      localStorage.setItem('afterlook.v2', JSON.stringify(saved));
+  }, createDefaultData());
+});
 
 async function openSetup(page: Page) {
   await page.getByRole('button', { name: 'Configure puzzle and practice', exact: true }).click();

@@ -10,6 +10,11 @@ import {
   parseMiddleEdgePreferences,
   type MiddleEdgePreferences,
 } from './middleEdges';
+import {
+  defaultLastLayerPreferences,
+  parseLastLayerPreferences,
+  type LastLayerPreferences,
+} from './lastLayer';
 export const beginnerSteps = [
   {
     id: 'first-cross',
@@ -85,6 +90,7 @@ export interface BeginnerLearningState {
   cross: CrossPreferences;
   corners: CornerPreferences;
   middleEdges: MiddleEdgePreferences;
+  lastLayer: LastLayerPreferences;
 }
 
 export function getBeginnerStep(id: string) {
@@ -100,6 +106,7 @@ export function createBeginnerState(): BeginnerLearningState {
     cross: defaultCrossPreferences(),
     corners: defaultCornerPreferences(),
     middleEdges: defaultMiddleEdgePreferences(),
+    lastLayer: defaultLastLayerPreferences(),
   };
 }
 
@@ -116,5 +123,6 @@ export function parseBeginnerState(value: unknown): BeginnerLearningState {
     cross: parseCrossPreferences(saved.cross),
     corners: parseCornerPreferences(saved.corners),
     middleEdges: parseMiddleEdgePreferences(saved.middleEdges),
+    lastLayer: parseLastLayerPreferences(saved.lastLayer),
   };
 }

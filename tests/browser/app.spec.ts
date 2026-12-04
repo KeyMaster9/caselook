@@ -1,6 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createDefaultData } from '../../src/lib/state';
 
+/**
+ * These suites exercise someone who has already been set up. The first-run question that a brand
+ * new browser sees has its own spec; seeding a default save keeps it out of the way here.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((saved) => {
+    if (!localStorage.getItem('afterlook.v2') && !localStorage.getItem('afterlook.v1'))
+      localStorage.setItem('afterlook.v2', JSON.stringify(saved));
+  }, createDefaultData());
+});
+
 async function changeSet(page: Page, id: string) {
   await page.getByRole('button', { name: 'Configure puzzle and practice', exact: true }).click();
   await page.getByLabel('Algorithm set', { exact: true }).selectOption(id);
@@ -502,6 +513,8 @@ test('migrates the existing OLL browser save without deleting it', async ({ page
   legacy.settings.timerEnabled = false;
   const original = JSON.stringify(legacy);
   await page.addInitScript((text) => {
+    // This test is specifically about migrating a v1 save, so drop the seeded v2 default first.
+    localStorage.removeItem('afterlook.v2');
     if (!localStorage.getItem('afterlook.v1')) localStorage.setItem('afterlook.v1', text);
   }, original);
   await page.goto('/#cases');

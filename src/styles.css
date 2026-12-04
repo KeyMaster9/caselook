@@ -5633,3 +5633,58 @@ body[data-timer-focus='true'] .practice-stage .scramble {
     scroll-behavior: auto;
   }
 }
+
+/* First-run question: shown once, on a browser with no saved progress. */
+.first-run {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.first-run-lead {
+  margin: 0;
+  font-size: clamp(17px, 2.4vw, 20px);
+  font-weight: 550;
+  letter-spacing: -0.4px;
+}
+.first-run-choices {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 620px) {
+  .first-run-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.first-run-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+.first-run-choice:hover,
+.first-run-choice:focus-visible {
+  border-color: var(--border-hover);
+  background: var(--surface-raised);
+}
+.first-run-choice strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+.first-run-choice span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.first-run-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

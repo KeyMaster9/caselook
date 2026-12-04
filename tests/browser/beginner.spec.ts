@@ -4,6 +4,17 @@ import { createDefaultData } from '../../src/lib/state';
 import { createAccuracySession } from '../../src/lib/accuracy';
 import { getAlgorithmSet } from '../../src/training/catalog';
 
+/**
+ * These suites exercise someone who has already been set up. The first-run question that a brand
+ * new browser sees has its own spec; seeding a default save keeps it out of the way here.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((saved) => {
+    if (!localStorage.getItem('afterlook.v2') && !localStorage.getItem('afterlook.v1'))
+      localStorage.setItem('afterlook.v2', JSON.stringify(saved));
+  }, createDefaultData());
+});
+
 async function openSetup(page: Page) {
   await page.getByRole('button', { name: 'Configure puzzle and practice', exact: true }).click();
   return page.getByRole('dialog', { name: 'Practice setup', exact: true });
@@ -47,7 +58,9 @@ test('setup defaults to 3×3 and offers a separate seven-step beginner path with
   ).toHaveCount(7);
   await page.getByRole('button', { name: 'Twist last-layer corners', exact: false }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Twist last-layer corners');
-  await expect(page.getByRole('button', { name: 'Next step', exact: true })).toBeDisabled();
+  // The final step closes the path with Finish instead of a dead-end Next.
+  await expect(page.getByRole('button', { name: 'Next step', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
 });
 
 test('beginner choices persist while CFOP selections, algorithms, sessions and timer preference stay untouched', async ({
@@ -77,8 +90,11 @@ test('beginner choices persist while CFOP selections, algorithms, sessions and t
     mode: 'free',
   });
   await page.addInitScript((initial) => {
-    if (!localStorage.getItem('afterlook.v2'))
+    // Overwrite the seeded default once, then leave it alone so reloads keep what the test did.
+    if (!sessionStorage.getItem('caselook.test-seeded')) {
+      sessionStorage.setItem('caselook.test-seeded', '1');
       localStorage.setItem('afterlook.v2', JSON.stringify(initial));
+    }
   }, data);
   await page.goto('/');
   const before = await saved(page);
@@ -118,19 +134,12 @@ test('all seven steps are navigable and follow the configured colour scheme offl
   await page.reload();
   for (const [index, step] of beginnerSteps.entries()) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(step.name);
-    if (index <= 2) {
-      await expect(page.getByTestId('animated-cube')).toBeVisible();
-      await expect(
-        page.locator(`[data-cubie="0,${index === 2 ? -1 : 1},0"] .cube-sticker`),
-      ).toHaveAttribute('data-colour', 'white');
-    } else {
-      await expect(page.getByRole('article', { name: `${step.name} overview` })).toContainText(
-        step.goal,
-      );
-      await expect(page.locator('.beginner-colour-note')).toContainText(
-        'White first layer, Yellow last layer',
-      );
-    }
+    // Every step is an animated lesson. The first two build on top; from the middle layer
+    // onwards the solved layers are held underneath, so white moves to the bottom.
+    await expect(page.getByTestId('animated-cube')).toBeVisible();
+    await expect(
+      page.locator(`[data-cubie="0,${index <= 1 ? 1 : -1},0"] .cube-sticker`),
+    ).toHaveAttribute('data-colour', 'white');
     if (index < beginnerSteps.length - 1)
       await page.getByRole('button', { name: 'Next step', exact: true }).click();
   }

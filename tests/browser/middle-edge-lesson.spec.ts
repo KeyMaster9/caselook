@@ -254,7 +254,10 @@ test('middle-edge selection persists separately through navigation, reload and b
   await page.getByRole('button', { name: 'Back to learning', exact: true }).click();
   await expect(page.getByRole('button', { name: '2. Insert left', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next step', exact: true }).click();
-  await expect(page.getByRole('article', { name: 'Last-layer cross overview' })).toBeVisible();
+  // The last-layer cross is a guided lesson now, not the overview placeholder it used to be.
+  await expect(
+    page.getByRole('region', { name: 'Animated last-layer cross lesson', exact: true }),
+  ).toBeVisible();
 });
 
 test('all techniques fit one screen through every move on phones, compact landscape and desktop', async ({

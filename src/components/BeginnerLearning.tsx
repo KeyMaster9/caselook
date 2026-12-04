@@ -1,12 +1,24 @@
-import { ArrowLeft, ArrowRight, BookOpen, Map } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { beginnerSteps, getBeginnerStep, type BeginnerStepId } from '../training/beginner';
-import { colorName, cubeOrientation } from '../lib/colors';
+
 import CrossLesson from './CrossLesson';
 import type { CrossPreferences } from '../training/cross';
 import type { CornerPreferences } from '../training/corners';
 import CornerLesson from './CornerLesson';
 import MiddleEdgeLesson from './MiddleEdgeLesson';
 import type { MiddleEdgePreferences } from '../training/middleEdges';
+import LastLayerLesson, { type LastLayerStep } from './LastLayerLesson';
+import type { LastLayerPreferences, LastCrossCaseId } from '../training/lastLayer';
+
+const lastLayerSteps: LastLayerStep[] = [
+  'last-cross',
+  'last-edges',
+  'last-corners',
+  'twist-corners',
+];
+function isLastLayerStep(id: BeginnerStepId): id is LastLayerStep {
+  return (lastLayerSteps as string[]).includes(id);
+}
 
 export default function BeginnerLearning({
   stepId,
@@ -19,6 +31,8 @@ export default function BeginnerLearning({
   onCornerPreferences,
   middleEdgePreferences,
   onMiddleEdgePreferences,
+  lastLayerPreferences,
+  onLastLayerPreferences,
   paused = false,
 }: {
   stepId: BeginnerStepId;
@@ -31,12 +45,14 @@ export default function BeginnerLearning({
   onCornerPreferences(value: CornerPreferences): void;
   middleEdgePreferences: MiddleEdgePreferences;
   onMiddleEdgePreferences(value: MiddleEdgePreferences): void;
+  lastLayerPreferences: LastLayerPreferences;
+  onLastLayerPreferences(value: LastLayerPreferences): void;
   paused?: boolean;
 }) {
   const step = getBeginnerStep(stepId);
   const index = beginnerSteps.findIndex((entry) => entry.id === stepId);
-  const orientation = cubeOrientation(crossPreferences.primary, crossPreferences.front);
-  const animated = !overview && ['first-cross', 'first-corners', 'middle-edges'].includes(stepId);
+  // Every step now has a guided 3D lesson, so the plain overview is only the seven-step map.
+  const animated = !overview;
   return (
     <section
       className={`beginner-learning ${animated ? 'beginner-learning--cube-lesson' : ''}`}
@@ -59,10 +75,8 @@ export default function BeginnerLearning({
       )}
       {!animated && (
         <p className="beginner-build-note">
-          {overview
-            ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons. The remaining steps are overviews while we build their lessons.'
-            : 'This step is still an overview; its guided lesson and exercises are not built yet. The cross, first-layer corners and middle-layer edges already have interactive 3D lessons.'}{' '}
-          Choosing a step saves your place, not a completion score.
+          Every step has an interactive 3D lesson. Choosing a step saves your place, not a
+          completion score.
         </p>
       )}
       {overview ? (
@@ -116,52 +130,22 @@ export default function BeginnerLearning({
               onNext={() => onStep('last-cross')}
               onOverview={onOverview}
             />
-          ) : (
-            <article className="beginner-step-detail" aria-label={`${step.name} overview`}>
-              <dl>
-                <div>
-                  <dt>Start with</dt>
-                  <dd>{step.start}</dd>
-                </div>
-                <div>
-                  <dt>Your goal</dt>
-                  <dd>{step.goal}</dd>
-                </div>
-                <div>
-                  <dt>What to check</dt>
-                  <dd>{step.checkpoint}</dd>
-                </div>
-              </dl>
-              <p className="beginner-colour-note">
-                Your beginner colour scheme: {colorName(orientation.up)} first layer,{' '}
-                {colorName(orientation.down)} last layer. Change the cross colour in practice setup.
-                Your CFOP colour settings are separate.
-              </p>
-            </article>
-          )}
-          {!animated && (
-            <>
-              <div className="beginner-step-actions">
-                <button
-                  className="button button--subtle"
-                  disabled={index === 0}
-                  onClick={() => onStep(beginnerSteps[index - 1].id)}
-                >
-                  <ArrowLeft size={16} /> Previous step
-                </button>
-                <button
-                  className="button button--primary"
-                  disabled={index === beginnerSteps.length - 1}
-                  onClick={() => onStep(beginnerSteps[index + 1].id)}
-                >
-                  Next step <ArrowRight size={16} />
-                </button>
-              </div>
-              <button className="text-button beginner-overview-link" onClick={onOverview}>
-                <Map size={16} /> View all seven steps
-              </button>
-            </>
-          )}
+          ) : isLastLayerStep(stepId) ? (
+            <LastLayerLesson
+              step={stepId}
+              preferences={crossPreferences}
+              crossCaseId={lastLayerPreferences.crossCase}
+              onCrossCase={(crossCase: LastCrossCaseId) => onLastLayerPreferences({ crossCase })}
+              paused={paused}
+              onPrevious={() => onStep(beginnerSteps[index - 1].id)}
+              onNext={
+                index < beginnerSteps.length - 1
+                  ? () => onStep(beginnerSteps[index + 1].id)
+                  : undefined
+              }
+              onOverview={onOverview}
+            />
+          ) : null}
         </>
       )}
       {overview && (

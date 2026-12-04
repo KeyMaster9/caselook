@@ -11,10 +11,19 @@ import {
   isFirstLayerCorner,
   isBottomFirstLayerPiece,
   isMiddleEdge,
+  isFirstTwoLayersPiece,
+  isLastLayerEdge,
+  isLastLayerCorner,
+  isLastLayerPiece,
   type CubeFace,
   type CubeMove,
   type Cubie,
 } from '../lib/cubeGeometry';
+import {
+  isLastLayerLesson,
+  lessonShowsLastLayerCorners,
+  type LessonKind,
+} from '../training/cubeLesson';
 
 const faceTransforms: Record<CubeFace, string> = {
   F: 'translateZ(calc(var(--cubie-size) / 2))',
@@ -40,9 +49,10 @@ export default function AnimatedCube({
   scheme: ReturnType<typeof cubeOrientation>;
   fullColours: boolean;
   preview?: boolean;
-  lessonKind?: 'cross' | 'corners' | 'middle-edges';
+  lessonKind?: LessonKind;
   targetId?: string;
 }) {
+  const lastLayer = isLastLayerLesson(lessonKind);
   const targetId = selectedTargetId ?? (lessonKind === 'corners' ? FIRST_CORNER_ID : CROSS_EDGE_ID);
   const [view, setView] = useState(() => {
     const target = cube.find((cubie) => cubie.id === targetId)!;
@@ -155,6 +165,7 @@ export default function AnimatedCube({
                   data-first-corner={isFirstLayerCorner(cubie) ? 'true' : undefined}
                   data-bottom-first-layer={isBottomFirstLayerPiece(cubie) ? 'true' : undefined}
                   data-middle-edge={isMiddleEdge(cubie) ? 'true' : undefined}
+                  data-last-layer={lastLayer && isLastLayerPiece(cubie) ? 'true' : undefined}
                   data-position={cubie.position.join(',')}
                   style={{
                     transform: `translate3d(calc(var(--cubie-size) * ${cubie.position[0]}), calc(var(--cubie-size) * ${-cubie.position[1]}), calc(var(--cubie-size) * ${cubie.position[2]}))`,
@@ -168,11 +179,18 @@ export default function AnimatedCube({
                     const highlighted =
                       sticker &&
                       (fullColours ||
-                        (lessonKind === 'middle-edges'
-                          ? isBottomFirstLayerPiece(cubie) || isMiddleEdge(cubie) || centre
-                          : isCrossEdge(cubie) ||
-                            (lessonKind === 'corners' && isFirstLayerCorner(cubie)) ||
-                            (centre && sticker.face !== 'D')));
+                        (lastLayer
+                          ? // Everything solved so far stays coloured; the last-layer corners
+                            // stay muted until the step that actually works on them.
+                            isFirstTwoLayersPiece(cubie) ||
+                            centre ||
+                            isLastLayerEdge(cubie) ||
+                            (lessonShowsLastLayerCorners(lessonKind) && isLastLayerCorner(cubie))
+                          : lessonKind === 'middle-edges'
+                            ? isBottomFirstLayerPiece(cubie) || isMiddleEdge(cubie) || centre
+                            : isCrossEdge(cubie) ||
+                              (lessonKind === 'corners' && isFirstLayerCorner(cubie)) ||
+                              (centre && sticker.face !== 'D')));
                     return (
                       <div
                         key={face}

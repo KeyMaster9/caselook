@@ -7,10 +7,12 @@ import {
   crossProgress,
   cornerProgress,
   middleEdgeProgress,
+  lastLayerProgress,
   invertMoves,
   turnCube,
   type CubeMove,
 } from '../lib/cubeGeometry';
+import { isLastLayerLesson, type LessonKind } from '../training/cubeLesson';
 import {
   crossMoveExplanation,
   edgeLocations,
@@ -61,7 +63,7 @@ export default function CubeLessonPlayer({
   prepareExample?: boolean;
   teaching?: CubeTeaching;
   testId?: string;
-  lessonKind?: 'cross' | 'corners' | 'middle-edges';
+  lessonKind?: LessonKind;
   embedded?: boolean;
 }) {
   const moves = prepareExample ? example.exampleSetupMoves : example.moves;
@@ -84,6 +86,8 @@ export default function CubeLessonPlayer({
   const corners = cornerProgress(cube);
   const middle = middleEdgeProgress(cube, example.targetId ?? '1,0,1');
   const middleLesson = lessonKind === 'middle-edges';
+  const lastLayer = isLastLayerLesson(lessonKind);
+  const lastLayerState = lastLayerProgress(cube);
   const scheme = cubeOrientation(preferences.primary, preferences.front);
   useEffect(() => {
     if (!turn) return;
@@ -161,11 +165,17 @@ export default function CubeLessonPlayer({
   if (complete)
     instruction = prepareExample
       ? `Example prepared. Return to the lesson to solve this ${lessonKind === 'corners' ? 'corner' : 'edge'}.`
-      : middleLesson
-        ? 'First two layers complete: the first layer and all four middle edges match.'
-        : lessonKind === 'corners'
-          ? 'First layer complete: the cross and all four corners match their centres.'
-          : 'Cross complete: all four edges match their centres.';
+      : lastLayer
+        ? // A cross case stops at the next shape rather than a solved cube, so it says so itself.
+          (teaching?.completion ??
+          (lastLayerState.complete
+            ? 'The cube is solved. Every face matches its centre.'
+            : 'Step complete. The layers underneath are still solved.'))
+        : middleLesson
+          ? 'First two layers complete: the first layer and all four middle edges match.'
+          : lessonKind === 'corners'
+            ? 'First layer complete: the cross and all four corners match their centres.'
+            : 'Cross complete: all four edges match their centres.';
   if (turn && turn.nextIndex < index)
     instruction = 'Undo the last move to see the previous position.';
   if (lessonKind === 'cross' && !prepareExample && !complete && edge.solved && !teaching)
@@ -181,20 +191,24 @@ export default function CubeLessonPlayer({
           : (teaching?.insertLabel ?? '2. Insert the edge');
   return (
     <div
-      className={`cross-playback ${lessonKind !== 'cross' ? 'corner-playback' : ''} ${middleLesson ? 'middle-edge-playback' : ''} ${prepareExample ? 'cross-playback--example' : ''} ${embedded ? 'cross-playback--embedded' : ''}`}
+      className={`cross-playback ${lessonKind !== 'cross' ? 'corner-playback' : ''} ${middleLesson ? 'middle-edge-playback' : ''} ${lastLayer ? 'last-layer-playback' : ''} ${prepareExample ? 'cross-playback--example' : ''} ${embedded ? 'cross-playback--embedded' : ''}`}
       data-testid={
         testId ??
-        (middleLesson
+        (lastLayer
           ? prepareExample
-            ? 'middle-edge-example-setup-playback'
-            : 'middle-edge-playback'
-          : lessonKind === 'corners'
+            ? `${lessonKind}-example-setup-playback`
+            : `${lessonKind}-playback`
+          : middleLesson
             ? prepareExample
-              ? 'corner-example-setup-playback'
-              : 'corner-playback'
-            : prepareExample
-              ? 'cross-example-setup-playback'
-              : 'cross-playback')
+              ? 'middle-edge-example-setup-playback'
+              : 'middle-edge-playback'
+            : lessonKind === 'corners'
+              ? prepareExample
+                ? 'corner-example-setup-playback'
+                : 'corner-playback'
+              : prepareExample
+                ? 'cross-example-setup-playback'
+                : 'cross-playback')
       }
       data-move-index={index}
       data-playing={playing}
@@ -216,6 +230,13 @@ export default function CubeLessonPlayer({
       data-middle-edges={middle.matchedEdges}
       data-other-middle-edges={middle.matchedOtherEdges}
       data-first-two-layers-complete={middle.complete}
+      data-last-layer-shape={lastLayer ? lastLayerState.shape : undefined}
+      data-last-layer-below={lastLayer ? lastLayerState.firstTwoLayers : undefined}
+      data-last-layer-oriented={lastLayer ? lastLayerState.orientedEdges : undefined}
+      data-last-layer-edges-placed={lastLayer ? lastLayerState.placedEdges : undefined}
+      data-last-layer-corners-placed={lastLayer ? lastLayerState.placedCorners : undefined}
+      data-last-layer-corners-solved={lastLayer ? lastLayerState.solvedCorners : undefined}
+      data-cube-solved={lastLayer ? lastLayerState.complete : undefined}
       data-phase={phase}
     >
       {!prepareExample && (
@@ -223,11 +244,13 @@ export default function CubeLessonPlayer({
           className="cross-stages"
           role="group"
           aria-label={
-            middleLesson
-              ? 'Middle-edge solving stages'
-              : lessonKind === 'corners'
-                ? 'Corner-solving stages'
-                : 'Edge-solving stages'
+            lastLayer
+              ? 'Last-layer solving stages'
+              : middleLesson
+                ? 'Middle-edge solving stages'
+                : lessonKind === 'corners'
+                  ? 'Corner-solving stages'
+                  : 'Edge-solving stages'
           }
         >
           <button
@@ -282,11 +305,21 @@ export default function CubeLessonPlayer({
                   : 'Other cross edges'
             }
           >
-            {middleLesson
-              ? `First layer ${middle.firstLayer}/8 · Other edges ${middle.matchedOtherEdges}/3`
-              : lessonKind === 'corners'
-                ? `Cross ${progress.matchedEdges}/4 · Other corners ${corners.matchedOtherCorners}/3`
-                : `Other edges ${progress.matchedOtherEdges}/3`}
+            {lastLayer
+              ? `Layers below ${lastLayerState.firstTwoLayers}/12 · ${
+                  lessonKind === 'last-cross'
+                    ? `Facing up ${lastLayerState.orientedEdges}/4`
+                    : lessonKind === 'last-edges'
+                      ? `Edges placed ${lastLayerState.placedEdges}/4`
+                      : lessonKind === 'last-corners'
+                        ? `Corners placed ${lastLayerState.placedCorners}/4`
+                        : `Corners done ${lastLayerState.solvedCorners}/4`
+                }`
+              : middleLesson
+                ? `First layer ${middle.firstLayer}/8 · Other edges ${middle.matchedOtherEdges}/3`
+                : lessonKind === 'corners'
+                  ? `Cross ${progress.matchedEdges}/4 · Other corners ${corners.matchedOtherCorners}/3`
+                  : `Other edges ${progress.matchedOtherEdges}/3`}
           </span>
         )}
       </div>

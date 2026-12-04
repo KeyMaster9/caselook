@@ -186,3 +186,66 @@ export function crossEdge(cube: Cubie[]) {
     solved: sameVector(edge.position, [0, 1, 1]) && sameVector(primary.normal, faceVectors.U),
   };
 }
+
+/**
+ * Last-layer helpers. From the middle-edge step onwards the solved layers are held underneath,
+ * so the last layer is the y = 1 slice and everything below it must survive each algorithm.
+ */
+export const LAST_LAYER_EDGE_IDS: readonly string[] = CROSS_EDGE_IDS;
+export const LAST_LAYER_CORNER_IDS: readonly string[] = FIRST_CORNER_IDS;
+export function isLastLayerPiece(cubie: Cubie): boolean {
+  return cubie.stickers.length > 1 && cubie.id.split(',')[1] === '1';
+}
+export function isLastLayerEdge(cubie: Cubie): boolean {
+  return LAST_LAYER_EDGE_IDS.includes(cubie.id);
+}
+export function isLastLayerCorner(cubie: Cubie): boolean {
+  return LAST_LAYER_CORNER_IDS.includes(cubie.id);
+}
+/** Every solved-underneath piece: the first layer plus the middle layer. */
+export function isFirstTwoLayersPiece(cubie: Cubie): boolean {
+  return cubie.stickers.length > 1 && cubie.id.split(',')[1] !== '1';
+}
+function pieceAt(cube: Cubie[], slot: string): Cubie {
+  return cube.find((cubie) => cubie.position.join(',') === slot)!;
+}
+export type LastLayerShape = 'dot' | 'l-shape' | 'bar' | 'cross';
+/** Which last-layer edge slots show the last-layer colour on top, and the shape they make. */
+export function lastLayerCrossShape(cube: Cubie[]): { shape: LastLayerShape; slots: string[] } {
+  const slots = LAST_LAYER_EDGE_IDS.filter((slot) => {
+    const sticker = pieceAt(cube, slot).stickers.find((entry) =>
+      sameVector(entry.normal, faceVectors.U),
+    );
+    return sticker?.face === 'U';
+  });
+  if (slots.length === 4) return { shape: 'cross', slots };
+  if (slots.length === 0) return { shape: 'dot', slots };
+  // Two oriented edges make a bar when they sit opposite each other, and an L when they adjoin.
+  const [first, second] = slots.map((slot) => slot.split(',').map(Number));
+  const opposite = first && second && first[0] === -second[0] && first[2] === -second[2];
+  return { shape: opposite ? 'bar' : 'l-shape', slots };
+}
+export function lastLayerProgress(cube: Cubie[]) {
+  const firstTwoLayers = cube.filter(
+    (cubie) => isFirstTwoLayersPiece(cubie) && cubieSolved(cubie),
+  ).length;
+  const edges = cube.filter(isLastLayerEdge);
+  const corners = cube.filter(isLastLayerCorner);
+  const placedEdges = edges.filter((cubie) => cubie.position.join(',') === cubie.id).length;
+  const placedCorners = corners.filter((cubie) => cubie.position.join(',') === cubie.id).length;
+  const solvedCorners = corners.filter(cubieSolved).length;
+  const { shape, slots } = lastLayerCrossShape(cube);
+  return {
+    firstTwoLayers,
+    firstTwoLayersIntact: firstTwoLayers === 12,
+    shape,
+    orientedEdges: slots.length,
+    crossComplete: shape === 'cross',
+    placedEdges,
+    edgesComplete: edges.every(cubieSolved),
+    placedCorners,
+    cornersPlaced: placedCorners === 4,
+    solvedCorners,
+    complete: cube.every((cubie) => cubie.stickers.length === 1 || cubieSolved(cubie)),
+  };
+}
