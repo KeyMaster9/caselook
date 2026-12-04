@@ -2,6 +2,8 @@ import { algorithmSets, DEFAULT_SET_ID, getAlgorithmSet } from '../training/cata
 import type { AlgorithmSet } from '../training/types';
 import { isCubeColor, type CubeColor } from './colors';
 import { isThemePreference, type ThemePreference } from './theme';
+import { defaultAccuracyData, parseAccuracyData, type AccuracyData } from './accuracy';
+import { createExecutionHistory, parseExecutionHistory, type ExecutionHistory } from './execution';
 
 export type CaseStatus = 'new' | 'learning' | 'known';
 export type ScrambleStyle = 'random-state' | 'quick';
@@ -24,6 +26,10 @@ export interface SetProgress {
   cases: Record<number, CaseProgress>;
   welcomeDismissed: boolean;
   collapsedGroups: string[];
+  practiceMode: 'free' | 'accuracy';
+  accuracy: AccuracyData;
+  execution: ExecutionHistory;
+  drillCaseId: number | null;
 }
 /** Scoped view used by the shared practice and case-library components. */
 export interface PracticeData extends SetProgress {
@@ -54,6 +60,10 @@ export function createSetProgress(set: AlgorithmSet): SetProgress {
     ),
     welcomeDismissed: false,
     collapsedGroups: [],
+    practiceMode: 'free',
+    accuracy: defaultAccuracyData(),
+    execution: createExecutionHistory(set),
+    drillCaseId: null,
   };
 }
 
@@ -123,6 +133,18 @@ function parseProgress(
     progress.collapsedGroups = [
       ...new Set(value.collapsedGroups.filter((name) => set.groups.includes(name))),
     ];
+  }
+  if (value.practiceMode !== undefined) {
+    if (value.practiceMode !== 'free' && value.practiceMode !== 'accuracy')
+      throw new Error('The saved practice mode is invalid.');
+    progress.practiceMode = value.practiceMode;
+  }
+  progress.accuracy = parseAccuracyData(value.accuracy, set);
+  progress.execution = parseExecutionHistory(value.execution, set);
+  if (value.drillCaseId !== undefined && value.drillCaseId !== null) {
+    if (!set.cases.some((item) => item.id === value.drillCaseId))
+      throw new Error('The saved execution drill is invalid.');
+    progress.drillCaseId = value.drillCaseId as number;
   }
   return progress;
 }

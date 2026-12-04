@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import type { AlgorithmCase, AlgorithmSet, CaseDiagramData } from '../training/types';
 import { getTrainer } from '../training/engines';
 import type { CaseProgress, CaseStatus } from '../lib/state';
 import CaseDiagram from './CaseDiagram';
 import Modal from './Modal';
+import ExecutionHistory from './ExecutionHistory';
+import type { CaseExecution } from '../lib/execution';
 
 interface AlgorithmEditorProps {
   definition: AlgorithmCase;
@@ -13,6 +15,10 @@ interface AlgorithmEditorProps {
   diagram: CaseDiagramData;
   onSave(progress: CaseProgress): void;
   onClose(): void;
+  execution: CaseExecution;
+  onExecutionChange(change: (previous: CaseExecution) => CaseExecution): void;
+  onDrill(): void;
+  focusExecution?: boolean;
 }
 
 export default function AlgorithmEditor({
@@ -22,12 +28,24 @@ export default function AlgorithmEditor({
   diagram,
   onSave,
   onClose,
+  execution,
+  onExecutionChange,
+  onDrill,
+  focusExecution = false,
 }: AlgorithmEditorProps) {
   const [algorithm, setAlgorithm] = useState(progress.algorithm);
   const [status, setStatus] = useState<CaseStatus>(progress.status);
   const [selected, setSelected] = useState(progress.selected);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const historyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusExecution) return;
+    const frame = requestAnimationFrame(() =>
+      historyRef.current?.scrollIntoView({ block: 'start' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [focusExecution]);
 
   async function save() {
     setError('');
@@ -114,6 +132,15 @@ export default function AlgorithmEditor({
           {error}
         </p>
       )}
+      <div ref={historyRef}>
+        <ExecutionHistory
+          label={definition.label}
+          algorithm={progress.algorithm}
+          history={execution}
+          onChange={onExecutionChange}
+          onDrill={onDrill}
+        />
+      </div>
       <footer className="modal-footer">
         <button className="button button--subtle" onClick={onClose}>
           Cancel

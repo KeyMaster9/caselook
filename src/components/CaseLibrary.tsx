@@ -34,6 +34,8 @@ import CaseDiagram from './CaseDiagram';
 import LearningProgress from './LearningProgress';
 import useCaseGroupLayout from '../hooks/useCaseGroupLayout';
 import { caseGroupSpan, packCaseGroups, CASE_GROUP_GAP } from '../lib/layout';
+import { executionSummary } from '../lib/execution';
+import { formatTime } from '../lib/timer';
 
 interface CaseLibraryProps {
   set: AlgorithmSet;
@@ -41,9 +43,19 @@ interface CaseLibraryProps {
   update(change: (previous: PracticeData) => PracticeData): void;
   onEdit(id: number): void;
   onPractice(): void;
+  onDrill(id: number): void;
+  onHistory?(id: number): void;
 }
 
-export default function CaseLibrary({ set, data, update, onEdit, onPractice }: CaseLibraryProps) {
+export default function CaseLibrary({
+  set,
+  data,
+  update,
+  onEdit,
+  onPractice,
+  onDrill,
+  onHistory,
+}: CaseLibraryProps) {
   const { cases, groups } = set;
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState('all');
@@ -77,6 +89,20 @@ export default function CaseLibrary({ set, data, update, onEdit, onPractice }: C
   }, []);
 
   const selectedCount = getPracticeIds(data, set).length;
+  const speed = useMemo(
+    () =>
+      Object.fromEntries(
+        cases.map((definition) => [
+          definition.id,
+          executionSummary(data.execution[definition.id], data.cases[definition.id].algorithm),
+        ]),
+      ),
+    [cases, data.execution, data.cases],
+  );
+  const selectedAtGoal = cases.filter(
+    (definition) => data.cases[definition.id].selected && speed[definition.id].atGoal,
+  ).length;
+  const allAtGoal = cases.filter((definition) => speed[definition.id].atGoal).length;
   const filtered = useMemo(
     () =>
       cases.filter((definition) => {
@@ -159,6 +185,49 @@ export default function CaseLibrary({ set, data, update, onEdit, onPractice }: C
         </div>
         <LearningProgress data={data} set={set} />
       </section>
+      <details className="execution-overview">
+        <summary>
+          Execution goals{' '}
+          <strong>
+            {selectedAtGoal}/{selectedCount} selected cases at goal
+          </strong>
+        </summary>
+        <p className="field-help">
+          {allAtGoal}/{cases.length} {set.name} cases at goal overall. Each case needs 5 successful
+          timings with a recent mean below its own target (default: sub-1 second).
+        </p>
+        <ul>
+          {cases
+            .filter((definition) => data.cases[definition.id].selected)
+            .map((definition) => (
+              <li key={definition.id}>
+                <button
+                  className="text-button"
+                  aria-label={`View execution history for ${definition.label}`}
+                  onClick={() => (onHistory ?? onEdit)(definition.id)}
+                >
+                  <strong>{definition.label}</strong>
+                  <span>
+                    {speed[definition.id].recentMean === null
+                      ? `${Math.min(speed[definition.id].count, 5)}/5 baseline`
+                      : `Mean of 5: ${formatTime(speed[definition.id].recentMean!)} s`}
+                    {speed[definition.id].ao12 === null
+                      ? ''
+                      : ` · Ao12: ${formatTime(speed[definition.id].ao12!)} s`}
+                    {speed[definition.id].atGoal ? ' · At goal' : ''}
+                  </span>
+                </button>
+                <button
+                  className="text-button"
+                  aria-label={`Drill ${definition.label} execution`}
+                  onClick={() => onDrill(definition.id)}
+                >
+                  Drill
+                </button>
+              </li>
+            ))}
+        </ul>
+      </details>
       <div className="library-controls">
         <div className="search-field">
           <Search size={17} />
@@ -387,6 +456,22 @@ export default function CaseLibrary({ set, data, update, onEdit, onPractice }: C
                             />
                             <h3>{definition.name}</h3>
                             <span className="case-card-family">{definition.group}</span>
+                            {speed[definition.id].count > 0 && (
+                              <span className="case-execution-summary">
+                                Mean {formatTime(speed[definition.id].mean!)} s · Best{' '}
+                                {formatTime(speed[definition.id].best!)} s
+                                <small>
+                                  {speed[definition.id].atGoal
+                                    ? 'At execution goal'
+                                    : speed[definition.id].recentMean === null
+                                      ? `${Math.min(speed[definition.id].count, 5)}/5 baseline`
+                                      : `Mean of 5: ${formatTime(speed[definition.id].recentMean!)} s`}
+                                </small>
+                                {speed[definition.id].ao12 !== null && (
+                                  <small>Ao12: {formatTime(speed[definition.id].ao12!)} s</small>
+                                )}
+                              </span>
+                            )}
                           </button>
                           <div className="case-card-actions">
                             <span

@@ -531,7 +531,11 @@ test('switching sets cancels the running timer and resets the practice state', a
   await page.clock.runFor(350);
   await page.keyboard.up('Space');
   await expect(page.getByRole('button', { name: 'Stop timer', exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    window.location.hash = 'cases';
+  });
   await changeSet(page, '333-cfop-pll');
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose your practice cases.' })).toBeVisible();
   await expect(page.getByTestId('timer-value')).not.toBeVisible();
   await changeSet(page, '333-cfop-oll');
@@ -874,7 +878,9 @@ test('cube orientation and algorithm hints toggle independently and reset on the
   ).not.toBeVisible();
 });
 
-test('timer holds cancel safely and hints remain usable during a timed solve', async ({ page }) => {
+test('timer holds cancel safely and the first hint tap stops without revealing the answer', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(page.getByTestId('scramble')).toHaveText(/^[URFDLB][\s\S]+/, { timeout: 30000 });
   await page.getByRole('button', { name: 'Timer off', exact: true }).click();
@@ -893,12 +899,13 @@ test('timer holds cancel safely and hints remain usable during a timed solve', a
   await page.clock.runFor(350);
   await page.keyboard.up('Space');
   await expect(page.getByRole('button', { name: 'Stop timer', exact: true })).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(page.getByRole('button', { name: 'Stop timer', exact: true })).not.toBeVisible();
+  await expect(page.getByTestId('algorithm-answer')).not.toBeVisible();
   await page.getByRole('button', { name: 'Show algorithm', exact: true }).click();
   await page.getByRole('button', { name: 'Show cube', exact: true }).click();
   await expect(page.getByTestId('algorithm-answer')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Cube orientation', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Stop timer', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Stop timer', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Recent times' })).toBeVisible();
 });
 

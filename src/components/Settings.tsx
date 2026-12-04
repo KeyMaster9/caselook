@@ -114,14 +114,37 @@ export default function Settings({ data, update, pwa, notify }: SettingsProps) {
     setImportError('');
     setImportBusy(true);
     try {
-      if (file.size > 1024 * 1024) {
-        throw new Error('That file is too large. Choose a Caselook JSON backup under 1 MB.');
+      if (file.size > 8 * 1024 * 1024) {
+        throw new Error('That file is too large. Choose a Caselook JSON backup under 8 MB.');
       }
       const next = parseData(await file.text());
       for (const set of algorithmSets) {
         for (const definition of set.cases) {
           const saved = next.sets[set.id].cases[definition.id];
           saved.algorithm = await getTrainer(set).validateAlgorithm(definition, saved.algorithm);
+        }
+        const accuracy = next.sets[set.id].accuracy;
+        for (const session of [
+          ...accuracy.history,
+          ...(accuracy.session ? [accuracy.session] : []),
+        ]) {
+          for (const id of session.caseIds) {
+            session.algorithms[id] = await getTrainer(set).validateAlgorithm(
+              set.cases.find((definition) => definition.id === id)!,
+              session.algorithms[id],
+            );
+          }
+        }
+        for (const definition of set.cases) {
+          const checked = new Map<string, string>();
+          for (const time of next.sets[set.id].execution[definition.id].times) {
+            if (!checked.has(time.algorithm))
+              checked.set(
+                time.algorithm,
+                await getTrainer(set).validateAlgorithm(definition, time.algorithm),
+              );
+            time.algorithm = checked.get(time.algorithm)!;
+          }
         }
       }
       setImported(next);

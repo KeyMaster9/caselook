@@ -8,6 +8,7 @@ interface ModalProps {
   onClose(): void;
   wide?: boolean;
   className?: string;
+  footer?: ReactNode;
 }
 
 export default function Modal({
@@ -16,11 +17,13 @@ export default function Modal({
   onClose,
   wide = false,
   className = '',
+  footer,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
+    const previousFocus = document.activeElement;
     if (dialog && !dialog.open) {
       dialog.showModal();
     }
@@ -29,6 +32,8 @@ export default function Modal({
     return () => {
       dialog?.close();
       document.body.style.overflow = overflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected)
+        previousFocus.focus({ preventScroll: true });
     };
   }, []);
 
@@ -54,7 +59,14 @@ export default function Modal({
             <X size={20} />
           </button>
         </header>
-        {children}
+        {footer === undefined ? (
+          children
+        ) : (
+          <>
+            <div className="modal-body">{children}</div>
+            <footer className="modal-footer">{footer}</footer>
+          </>
+        )}
       </div>
     </dialog>,
     document.body,

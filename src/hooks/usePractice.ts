@@ -18,12 +18,13 @@ export default function usePractice(data: PracticeData, set: AlgorithmSet) {
   const generate = useCallback(
     async (repeat = false) => {
       const current = dataRef.current;
-      const ids = getPracticeIds(current, set);
+      const ids =
+        current.drillCaseId !== null ? [current.drillCaseId] : getPracticeIds(current, set);
       const previousId = setupRef.current?.caseId ?? null;
       const id =
         repeat && previousId !== null && ids.includes(previousId)
           ? previousId
-          : chooseCase(current, set);
+          : (current.drillCaseId ?? chooseCase(current, set));
       const request = ++requestRef.current;
       setRevealed(false);
       setError(null);
@@ -66,9 +67,10 @@ export default function usePractice(data: PracticeData, set: AlgorithmSet) {
     [set],
   );
 
-  const ids = getPracticeIds(data, set);
+  const ids = data.drillCaseId !== null ? [data.drillCaseId] : getPracticeIds(data, set);
   const configuration = JSON.stringify({
     pool: ids.map((id) => [id, data.cases[id].algorithm]),
+    drillCaseId: data.drillCaseId,
     randomAuf: data.settings.randomAuf,
     style: data.settings.scrambleStyle,
   });

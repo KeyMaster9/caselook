@@ -2,28 +2,35 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TrainingSetup } from '../training/types';
 
 export const TIMER_HOLD_MS = 300;
-interface Attempt {
-  id: number;
+export interface TimerAttempt {
+  id: string;
   caseId: number;
   label: string;
   milliseconds: number;
+  recordedAt: number;
 }
 
 export default function usePracticeTimer(
   setup: TrainingSetup | null,
   enabled: boolean,
   unavailable: boolean,
+  onFinish?: (attempt: TimerAttempt) => void,
 ) {
   const startedAt = useRef<number | null>(null);
   const heldAt = useRef<number | null>(null);
   const holdTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptId = useRef(0);
+  const timerId = useRef<string | null>(null);
+  if (timerId.current === null)
+    timerId.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const finishCallback = useRef(onFinish);
+  finishCallback.current = onFinish;
   const [running, setRunning] = useState(false);
   const [holding, setHolding] = useState(false);
   const [armed, setArmed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [attempts, setAttempts] = useState<TimerAttempt[]>([]);
 
   const cancelHold = useCallback(() => {
     if (holdTimeout.current !== null) clearTimeout(holdTimeout.current);
@@ -80,19 +87,22 @@ export default function usePracticeTimer(
   }, [enabled, unavailable, setup, cancelHold]);
 
   const stop = useCallback(() => {
-    if (startedAt.current === null || !setup) return;
+    if (startedAt.current === null || !setup) return null;
     const milliseconds = performance.now() - startedAt.current;
     startedAt.current = null;
     setElapsed(milliseconds);
     setRunning(false);
     setFinished(true);
     const attempt = {
-      id: ++attemptId.current,
+      id: `${timerId.current}/${++attemptId.current}`,
       caseId: setup.caseId,
       label: setup.label,
       milliseconds,
+      recordedAt: Date.now(),
     };
     setAttempts((previous) => [...previous.slice(-11), attempt]);
+    finishCallback.current?.(attempt);
+    return attempt;
   }, [setup]);
 
   const press = useCallback(() => {

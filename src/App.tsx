@@ -23,7 +23,7 @@ import useTheme from './hooks/useTheme';
 import { getPracticeIds, getPracticeData, type PracticeData } from './lib/state';
 import AlgorithmEditor from './components/AlgorithmEditor';
 import CaseLibrary from './components/CaseLibrary';
-import Practice from './components/Practice';
+import PracticeModes from './components/PracticeModes';
 import Settings from './components/Settings';
 import TrainingPath from './components/TrainingPath';
 import { CubeColorContext } from './hooks/useCubeColors';
@@ -48,6 +48,7 @@ export default function App() {
   const pwa = usePwa();
   const [page, setPage] = useState<Page>(readPage);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [focusExecution, setFocusExecution] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [online, setOnline] = useState(navigator.onLine);
@@ -106,13 +107,27 @@ export default function App() {
     window.location.hash = next;
     setPage(next);
   }
+  function drillCase(id: number) {
+    setEditingId(null);
+    updatePractice((previous) => ({
+      ...previous,
+      practiceMode: 'free',
+      drillCaseId: id,
+      settings: { ...previous.settings, timerEnabled: true },
+    }));
+    navigate('practice');
+  }
+  function openEditor(id: number, history = false) {
+    setFocusExecution(history);
+    setEditingId(id);
+  }
 
   return (
     <CubeColorContext.Provider value={data.settings.lastLayerColor}>
       <div className="app-shell">
         <a
           href="#main-content"
-          className="skip-link"
+          className="skip-link solve-focus-fade"
           onClick={(event) => {
             event.preventDefault();
             document.getElementById('main-content')?.focus();
@@ -120,7 +135,7 @@ export default function App() {
         >
           Skip to content
         </a>
-        <aside className="sidebar">
+        <aside className="sidebar solve-focus-fade">
           <a href="#practice" className="brand" aria-label="Caselook home">
             <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" />
             <span>
@@ -178,7 +193,7 @@ export default function App() {
           </div>
         </aside>
         <div className="workspace">
-          <header className="topbar">
+          <header className="topbar solve-focus-fade">
             <button
               className="puzzle-switcher"
               aria-label="Configure puzzle and practice"
@@ -222,12 +237,12 @@ export default function App() {
           </header>
           <main id="main-content" className={`main-content main-content--${page}`} tabIndex={-1}>
             {storageError && (
-              <div className="warning-banner" role="alert">
+              <div className="warning-banner solve-focus-fade" role="alert">
                 {storageError}
               </div>
             )}
             {pwa.needRefresh && page !== 'settings' && (
-              <div className="update-banner">
+              <div className="update-banner solve-focus-fade">
                 <span>A fresh version is ready whenever you are.</span>
                 <button className="text-button" onClick={() => void pwa.updateServiceWorker(true)}>
                   Update app <ArrowRight size={14} />
@@ -241,13 +256,14 @@ export default function App() {
               </button>
             )}
             {page === 'practice' && (
-              <Practice
+              <PracticeModes
                 key={set.id}
                 set={set}
                 data={practiceData}
                 update={updatePractice}
                 onCases={() => navigate('cases')}
-                onEdit={setEditingId}
+                onEdit={(id) => openEditor(id)}
+                onHistory={(id) => openEditor(id, true)}
                 notify={notify}
               />
             )}
@@ -257,14 +273,16 @@ export default function App() {
                 set={set}
                 data={practiceData}
                 update={updatePractice}
-                onEdit={setEditingId}
+                onEdit={(id) => openEditor(id)}
+                onHistory={(id) => openEditor(id, true)}
                 onPractice={() => navigate('practice')}
+                onDrill={drillCase}
               />
             )}
             {page === 'settings' && (
               <Settings data={data} update={update} pwa={pwa} notify={notify} />
             )}
-            <footer className="page-footer">
+            <footer className="page-footer solve-focus-fade">
               <span>One case at a time.</span>
               <span>
                 <BookOpen size={12} />
@@ -273,7 +291,7 @@ export default function App() {
             </footer>
           </main>
         </div>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
+        <nav className="mobile-nav solve-focus-fade" aria-label="Mobile navigation">
           {navigation.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
@@ -294,6 +312,11 @@ export default function App() {
             onClose={() => setSetupOpen(false)}
             wide
             className="modal--setup"
+            footer={
+              <button className="button button--primary" onClick={() => setSetupOpen(false)}>
+                Done
+              </button>
+            }
           >
             <TrainingPath
               set={set}
@@ -340,11 +363,6 @@ export default function App() {
                 More settings
               </button>
             </div>
-            <footer className="modal-footer">
-              <button className="button button--primary" onClick={() => setSetupOpen(false)}>
-                Done
-              </button>
-            </footer>
           </Modal>
         )}
         {editingId !== null && (
@@ -361,10 +379,22 @@ export default function App() {
               }))
             }
             onClose={() => setEditingId(null)}
+            execution={practiceData.execution[editingId]}
+            onExecutionChange={(change) =>
+              updatePractice((previous) => ({
+                ...previous,
+                execution: {
+                  ...previous.execution,
+                  [editingId]: change(previous.execution[editingId]),
+                },
+              }))
+            }
+            onDrill={() => drillCase(editingId)}
+            focusExecution={focusExecution}
           />
         )}
         {toast && (
-          <div className="toast" role="status">
+          <div className="toast solve-focus-fade" role="status">
             <Check size={16} />
             <span>{toast}</span>
             <button
