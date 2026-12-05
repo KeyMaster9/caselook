@@ -140,9 +140,18 @@ export default function CrossLesson({
                   key={id}
                   className="text-button"
                   data-switch={id}
+                  // Every one of these starts with the cross colour, so naming it four times
+                  // just wraps each button onto two lines on a phone.
+                  aria-label={`Solve the ${edgeName(id)} edge`}
                   onClick={() => setChosen(id)}
                 >
-                  {edgeName(id)}
+                  {colorName(
+                    colourOf(
+                      ({ '0,1,1': 'F', '1,1,0': 'R', '0,1,-1': 'B', '-1,1,0': 'L' } as const)[
+                        id as '0,1,1'
+                      ],
+                    ),
+                  )}
                 </button>
               ))}
             {own && (
