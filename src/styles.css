@@ -5688,3 +5688,106 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* "I'm stuck": pick where your cross edge is and get the moves for your own cube. */
+.cross-helper {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cross-helper-lead,
+.cross-helper-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.cross-helper-step h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.cross-helper-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cross-helper-row-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cross-helper-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cross-helper-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+  font-size: 13px;
+}
+.cross-helper-toggle:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-raised);
+}
+.cross-helper-toggle--on {
+  border-color: var(--accent, var(--border-hover));
+  background: var(--surface-raised);
+  font-weight: 550;
+}
+.cross-helper-toggle span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.cross-helper-toggle em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+.cross-helper-answer {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.cross-helper-answer h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.cross-helper-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+.cross-helper-moves code {
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+.cross-helper-moves span,
+.cross-helper-warning {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.cross-helper-warning {
+  margin: 0 0 12px;
+}
+.cross-helper-done,
+.cross-helper-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}

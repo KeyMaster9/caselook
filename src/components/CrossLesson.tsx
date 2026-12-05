@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Box, Copy, Grid2X2, Map } from 'lucide-react';
+import { ArrowRight, BookOpen, Box, Copy, Grid2X2, LifeBuoy, Map } from 'lucide-react';
 import type { CrossPreferences } from '../training/cross';
 import {
   crossTechniqueForCase,
@@ -8,6 +8,7 @@ import {
   type CrossTechniqueId,
 } from '../training/crossTechniques';
 import CrossTechniqueSelector from './CrossTechniqueSelector';
+import CrossHelper from './CrossHelper';
 import CubeLessonPlayer from './CubeLessonPlayer';
 import CubeNotationModal from './CubeNotationModal';
 import Modal from './Modal';
@@ -27,7 +28,7 @@ export default function CrossLesson({
 }) {
   const technique = crossTechniqueForCase(preferences.caseId);
   const example = technique.example;
-  const [dialog, setDialog] = useState<'notation' | 'cases' | 'physical' | null>(null);
+  const [dialog, setDialog] = useState<'notation' | 'cases' | 'physical' | 'helper' | null>(null);
   const [revision, setRevision] = useState(0);
   const [showPreparation, setShowPreparation] = useState(false);
   const [showTopRemoval, setShowTopRemoval] = useState(false);
@@ -51,6 +52,14 @@ export default function CrossLesson({
           onClick={() => setDialog('cases')}
         >
           <Grid2X2 size={15} /> Lessons
+        </button>
+        <button
+          className="button button--subtle"
+          aria-label="Help with my piece"
+          aria-haspopup="dialog"
+          onClick={() => setDialog('helper')}
+        >
+          <LifeBuoy size={15} /> I&rsquo;m stuck
         </button>
         <button
           className="icon-button"
@@ -94,6 +103,9 @@ export default function CrossLesson({
           onSelect={choose}
           onClose={() => setDialog(null)}
         />
+      )}
+      {dialog === 'helper' && (
+        <CrossHelper preferences={preferences} onClose={() => setDialog(null)} />
       )}
       {dialog === 'notation' && (
         <CubeNotationModal preferences={preferences} onClose={() => setDialog(null)} />
