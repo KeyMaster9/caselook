@@ -5862,3 +5862,12 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   outline: 2px solid var(--border-hover);
   outline-offset: -2px;
 }
+.cross-helper-progress {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 13px;
+  line-height: 1.55;
+}

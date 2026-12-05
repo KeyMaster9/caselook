@@ -9,6 +9,7 @@ import {
 } from '../training/crossTechniques';
 import CrossTechniqueSelector from './CrossTechniqueSelector';
 import CrossHelper from './CrossHelper';
+import type { CrossPlacement } from '../training/crossHelp';
 import CubeLessonPlayer from './CubeLessonPlayer';
 import CubeNotationModal from './CubeNotationModal';
 import Modal from './Modal';
@@ -33,6 +34,8 @@ export default function CrossLesson({
   const [showPreparation, setShowPreparation] = useState(false);
   const [showTopRemoval, setShowTopRemoval] = useState(false);
   const [copyState, setCopyState] = useState('Copy moves');
+  // Kept out here so closing the helper and opening it again does not lose the layout.
+  const [helperPlacement, setHelperPlacement] = useState<CrossPlacement>({});
   function choose(id: CrossTechniqueId) {
     onChange({ ...preferences, caseId: getCrossTechnique(id).example.id });
     setRevision((value) => value + 1);
@@ -105,7 +108,12 @@ export default function CrossLesson({
         />
       )}
       {dialog === 'helper' && (
-        <CrossHelper preferences={preferences} onClose={() => setDialog(null)} />
+        <CrossHelper
+          preferences={preferences}
+          placement={helperPlacement}
+          onPlacement={setHelperPlacement}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === 'notation' && (
         <CubeNotationModal preferences={preferences} onClose={() => setDialog(null)} />

@@ -140,3 +140,52 @@ test('dragging the cube looks around instead of placing a piece', async ({ page 
   await page.mouse.up();
   await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(0);
 });
+
+test('says how many are still to place instead of showing nothing', async ({ page }) => {
+  const helper = await openHelper(page);
+  const progress = page.getByTestId('cross-helper-progress');
+  await expect(progress).toContainText('0 of 4 placed');
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  await expect(progress).toContainText('1 of 4 placed');
+  await hold(helper, '1,1,0');
+  await tapSlot(page, FRONT_RING.FR);
+  await hold(helper, '0,1,-1');
+  await tapSlot(page, FRONT_RING.FL);
+  // One left: it should name the edge that is missing rather than list everything.
+  await expect(progress).toContainText('3 of 4 placed');
+  await expect(progress).toContainText('Put the');
+  await hold(helper, '-1,1,0');
+  await tapSlot(page, FRONT_RING.UF);
+  await expect(page.getByTestId('cross-helper-progress')).toHaveCount(0);
+});
+
+test('shows an answer the moment the layout is complete, without asking', async ({ page }) => {
+  const helper = await openHelper(page);
+  await layOutFrontRing(page, helper);
+  // No edge was chosen, yet the first one still to do is already worked out.
+  const answer = page.getByTestId('cross-helper-answer');
+  await expect(answer).toBeVisible();
+  await expect(answer.locator('code').first()).not.toBeEmpty();
+});
+
+test('the answer names the insertion the lesson teaches', async ({ page }) => {
+  const helper = await openHelper(page);
+  await layOutFrontRing(page, helper);
+  const stages = page.getByTestId('cross-helper-answer').locator('.cross-stage');
+  await expect(stages).toHaveCount(2);
+  await expect(stages.nth(1)).toContainText(/Matching insertion|Adjacent insertion/);
+});
+
+test('keeps the layout when the helper is closed and reopened', async ({ page }) => {
+  const helper = await openHelper(page);
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Back to lesson', exact: true }).click();
+  await expect(page.getByTestId('cross-helper')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Help with my piece', exact: true }).click();
+  await expect(page.getByTestId('cross-helper').locator('[data-piece][data-placed]')).toHaveCount(
+    1,
+  );
+});

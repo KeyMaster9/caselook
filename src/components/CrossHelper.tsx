@@ -61,23 +61,35 @@ function readPlacement(cube: Cubie[]): CrossPlacement {
 
 export default function CrossHelper({
   preferences,
+  placement,
+  onPlacement,
   onClose,
 }: {
   preferences: CrossPreferences;
+  /** Held by the lesson so closing this and coming back does not lose the layout. */
+  placement: CrossPlacement;
+  onPlacement(value: CrossPlacement): void;
   onClose(): void;
 }) {
   const scheme = cubeOrientation(preferences.primary, preferences.front);
   const colourOf = (face: CubeFace) => scheme[FACE_KEY[face]];
   const edgeName = (id: string) => `${colorName(scheme.up)}–${colorName(colourOf(SIDE_FACE[id]))}`;
 
-  const [placement, setPlacement] = useState<CrossPlacement>({});
-  const [holding, setHolding] = useState<string | null>(CROSS_EDGE_IDS[0]);
-  const [target, setTarget] = useState<string | null>(null);
+  const setPlacement = onPlacement;
+  const [holding, setHolding] = useState<string | null>(
+    CROSS_EDGE_IDS.find((id) => !placement[id]) ?? null,
+  );
+  const [chosen, setChosen] = useState<string | null>(null);
 
   const ready = placementComplete(placement);
   const cube = useMemo(() => placementCube(placement), [placement]);
   const taken = CROSS_EDGE_IDS.map((id) => placement[id]?.slot).filter(Boolean) as EdgeLocation[];
   const freeSlots = ALL_SLOTS.filter((slot) => !taken.includes(slot));
+  const unplaced = CROSS_EDGE_IDS.filter((id) => !placement[id]);
+  const remaining = CROSS_EDGE_IDS.filter((id) => !placedEdgeSolved(id, placement[id]));
+  const finished = ready && remaining.length === 0;
+  // Once the layout is complete there is always something to show, so do not make them ask.
+  const target = ready && !finished ? (chosen ?? remaining[0]) : null;
 
   const solution = useMemo(
     () => (ready && target ? teachCrossEdge(placement, target) : null),
@@ -144,7 +156,7 @@ export default function CrossHelper({
     } catch {
       return; // A centre or a corner: not somewhere a cross edge can live.
     }
-    setTarget(null);
+    setChosen(null);
     const sitting = edgeInSlot(placement, slot);
     if (sitting) {
       const current = placement[sitting]!;
@@ -160,11 +172,8 @@ export default function CrossHelper({
   function applySolution() {
     if (!solution || !target) return;
     setPlacement(readPlacement(applyCubeMoves(placementCube(placement), solution.moves)));
-    setTarget(null);
+    setChosen(null);
   }
-
-  const remaining = CROSS_EDGE_IDS.filter((id) => !placedEdgeSolved(id, placement[id]));
-  const finished = ready && remaining.length === 0;
 
   return (
     <Modal
@@ -199,7 +208,7 @@ export default function CrossHelper({
                   data-placed={placed ? 'true' : undefined}
                   aria-pressed={holding === id}
                   onClick={() => {
-                    setTarget(null);
+                    setChosen(null);
                     setHolding(id);
                     if (placed) setPlacement({ ...placement, [id]: undefined });
                   }}
@@ -233,7 +242,7 @@ export default function CrossHelper({
               onClick={() => {
                 setPlacement({});
                 setHolding(CROSS_EDGE_IDS[0]);
-                setTarget(null);
+                setChosen(null);
               }}
             >
               <Undo2 size={13} /> Start again
@@ -265,9 +274,21 @@ export default function CrossHelper({
           </div>
         </div>
 
+        {!ready && (
+          <p className="cross-helper-progress" data-testid="cross-helper-progress" role="status">
+            <strong>
+              {CROSS_EDGE_IDS.length - unplaced.length} of {CROSS_EDGE_IDS.length} placed.
+            </strong>{' '}
+            {unplaced.length === 1
+              ? `Put the ${edgeName(unplaced[0])} edge on the cube and the moves will appear here.`
+              : `Still to place: ${unplaced.map(edgeName).join(', ')}. Once all four are down I can work out what to do.`}
+          </p>
+        )}
+
         {ready && !finished && (
           <section className="cross-helper-step">
-            <h3>Which one shall we solve?</h3>
+            <h3>Solving the {edgeName(target!)} edge</h3>
+            <p className="cross-helper-note">Tap another to work on that one instead.</p>
             <div className="cross-helper-choices" role="group" aria-label="Edges still to solve">
               {remaining.map((id) => (
                 <button
@@ -275,7 +296,7 @@ export default function CrossHelper({
                   className={`cross-helper-toggle ${target === id ? 'cross-helper-toggle--on' : ''}`}
                   data-solve={id}
                   aria-pressed={target === id}
-                  onClick={() => setTarget(id)}
+                  onClick={() => setChosen(id)}
                 >
                   {edgeName(id)}
                   <span>belongs {edgeLocations[CROSS_EDGE_HOMES[id]]}</span>
