@@ -106,12 +106,12 @@ test('an answer really solves the edge it was asked about', async ({ page }) => 
 test('works through all four edges and finishes the cross', async ({ page }) => {
   const helper = await openHelper(page);
   await layOutFrontRing(page, helper);
+  // The next edge is offered automatically, so just keep taking the answer.
   for (let round = 0; round < 4; round += 1) {
-    const pending = helper.locator('[data-solve]');
-    if ((await pending.count()) === 0) break;
-    await pending.first().click();
+    const done = page.getByRole('button', { name: 'Done — next edge' });
+    if ((await done.count()) === 0) break;
     await expect(page.getByTestId('cross-helper-answer')).toBeVisible();
-    await page.getByRole('button', { name: 'Done — next edge' }).click();
+    await done.click();
   }
   await expect(page.getByTestId('cross-helper-finished')).toBeVisible();
   await expect(helper.locator('[data-solve]')).toHaveCount(0);
@@ -139,25 +139,6 @@ test('dragging the cube looks around instead of placing a piece', async ({ page 
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
   await page.mouse.up();
   await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(0);
-});
-
-test('says how many are still to place instead of showing nothing', async ({ page }) => {
-  const helper = await openHelper(page);
-  const progress = page.getByTestId('cross-helper-progress');
-  await expect(progress).toContainText('0 of 4 placed');
-  await hold(helper, '0,1,1');
-  await tapSlot(page, FRONT_RING.DF);
-  await expect(progress).toContainText('1 of 4 placed');
-  await hold(helper, '1,1,0');
-  await tapSlot(page, FRONT_RING.FR);
-  await hold(helper, '0,1,-1');
-  await tapSlot(page, FRONT_RING.FL);
-  // One left: it should name the edge that is missing rather than list everything.
-  await expect(progress).toContainText('3 of 4 placed');
-  await expect(progress).toContainText('Put the');
-  await hold(helper, '-1,1,0');
-  await tapSlot(page, FRONT_RING.UF);
-  await expect(page.getByTestId('cross-helper-progress')).toHaveCount(0);
 });
 
 test('shows an answer the moment the layout is complete, without asking', async ({ page }) => {
@@ -189,3 +170,54 @@ test('keeps the layout when the helper is closed and reopened', async ({ page })
     1,
   );
 });
+
+test('answers with only one edge placed, which is the common case', async ({ page }) => {
+  const helper = await openHelper(page);
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  // One placed edge is enough; it should not sit there waiting for the other three.
+  const answer = page.getByTestId('cross-helper-answer');
+  await expect(answer).toBeVisible();
+  await expect(answer.locator('code').first()).not.toBeEmpty();
+  await expect(page.getByTestId('cross-helper-progress')).toContainText('Still to place');
+});
+
+test('tapping a placed edge solves it rather than picking it back up', async ({ page }) => {
+  const helper = await openHelper(page);
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  await hold(helper, '1,1,0');
+  await tapSlot(page, FRONT_RING.FR);
+  // Going back to the first one should solve it, not clear where it was put.
+  await helper.locator('[data-piece="0,1,1"]').click();
+  await expect(helper.locator('[data-piece="0,1,1"][data-placed]')).toHaveCount(1);
+  await expect(page.getByTestId('cross-helper-progress')).toContainText('Solving the');
+});
+
+test('the status line is above the cube so a phone can see it', async ({ page }) => {
+  const helper = await openHelper(page);
+  const progress = (await page.getByTestId('cross-helper-progress').boundingBox())!;
+  const cube = (await helper.locator('.cross-helper-cube').boundingBox())!;
+  expect(progress.y).toBeLessThan(cube.y);
+});
+
+test('names the edges it is still waiting to be told about', async ({ page }) => {
+  const helper = await openHelper(page);
+  const progress = page.getByTestId('cross-helper-progress');
+  await expect(progress).toContainText('Tap the');
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  await expect(progress).toContainText('Still to place');
+  await layOutRest(page, helper);
+  await expect(progress).not.toContainText('Still to place');
+});
+
+/** Fills in whichever edges are not placed yet, around the front face. */
+async function layOutRest(page: Page, helper: Locator) {
+  const free = [FRONT_RING.FR, FRONT_RING.FL, FRONT_RING.UF];
+  const ids = ['1,1,0', '0,1,-1', '-1,1,0'];
+  for (let index = 0; index < ids.length; index += 1) {
+    await hold(helper, ids[index]);
+    await tapSlot(page, free[index]);
+  }
+}

@@ -88,12 +88,18 @@ export default function CrossHelper({
   const unplaced = CROSS_EDGE_IDS.filter((id) => !placement[id]);
   const remaining = CROSS_EDGE_IDS.filter((id) => !placedEdgeSolved(id, placement[id]));
   const finished = ready && remaining.length === 0;
-  // Once the layout is complete there is always something to show, so do not make them ask.
-  const target = ready && !finished ? (chosen ?? remaining[0]) : null;
+  /**
+   * One placed edge is enough to answer. Waiting for all four leaves someone who has described
+   * the only piece they are stuck on staring at a screen that does nothing.
+   */
+  const solvable = CROSS_EDGE_IDS.filter(
+    (id) => placement[id] && !placedEdgeSolved(id, placement[id]),
+  );
+  const target = finished ? null : chosen && placement[chosen] ? chosen : (solvable[0] ?? null);
 
   const solution = useMemo(
-    () => (ready && target ? teachCrossEdge(placement, target) : null),
-    [ready, target, placement],
+    () => (target ? teachCrossEdge(placement, target) : null),
+    [target, placement],
   );
 
   const example = useMemo<CubeLessonExample | null>(() => {
@@ -171,7 +177,14 @@ export default function CrossHelper({
 
   function applySolution() {
     if (!solution || !target) return;
-    setPlacement(readPlacement(applyCubeMoves(placementCube(placement), solution.moves)));
+    const after = readPlacement(applyCubeMoves(placementCube(placement), solution.moves));
+    // An edge never placed is still unknown afterwards: reading one off the cube would be
+    // inventing a position the learner never gave, and then protecting it as if they had.
+    setPlacement(
+      Object.fromEntries(
+        CROSS_EDGE_IDS.map((id) => [id, placement[id] || id === target ? after[id] : undefined]),
+      ),
+    );
     setChosen(null);
   }
 
@@ -190,9 +203,34 @@ export default function CrossHelper({
       <div className="cross-helper" data-testid="cross-helper" data-ready={ready}>
         <p className="cross-helper-lead">
           Hold your cube with <strong>{colorName(scheme.up)} on top</strong> and{' '}
-          <strong>{colorName(scheme.front)} in front</strong>. Put each of the four{' '}
-          {colorName(scheme.up)} edges where it really is, then pick one and I will show you how to
-          solve it without disturbing the others.
+          <strong>{colorName(scheme.front)} in front</strong>. Put an edge where it really is and
+          tap it for the moves. Place the others too and they will be kept safe while you work.
+        </p>
+
+        {/* Right at the top: on a phone anything below the cube is off the bottom of the screen. */}
+        <p className="cross-helper-progress" data-testid="cross-helper-progress" role="status">
+          {finished ? (
+            <>
+              <strong>All four are done.</strong> Your cross is finished.
+            </>
+          ) : target ? (
+            <>
+              <strong>Solving the {edgeName(target)} edge.</strong>{' '}
+              {unplaced.length
+                ? `Still to place: ${unplaced.map(edgeName).join(', ')}. Place them and I will work around them.`
+                : 'The other three will be left exactly where they are.'}
+            </>
+          ) : holding ? (
+            <>
+              <strong>Tap the {edgeName(holding)} edge onto the cube.</strong> Drag the cube to look
+              round the back.
+            </>
+          ) : (
+            <>
+              <strong>Tap a placed edge for its moves.</strong> Or pick another from the list to
+              place it.
+            </>
+          )}
         </p>
 
         <div className="cross-helper-layout">
@@ -206,8 +244,14 @@ export default function CrossHelper({
                   className={`cross-helper-piece ${holding === id ? 'cross-helper-piece--held' : ''} ${done ? 'cross-helper-piece--done' : ''}`}
                   data-piece={id}
                   data-placed={placed ? 'true' : undefined}
-                  aria-pressed={holding === id}
+                  aria-pressed={holding === id || chosen === id}
                   onClick={() => {
+                    // A placed edge is something to solve; an unplaced one is something to put down.
+                    if (placed && !done) {
+                      setHolding(null);
+                      setChosen(id);
+                      return;
+                    }
                     setChosen(null);
                     setHolding(id);
                     if (placed) setPlacement({ ...placement, [id]: undefined });
@@ -274,23 +318,11 @@ export default function CrossHelper({
           </div>
         </div>
 
-        {!ready && (
-          <p className="cross-helper-progress" data-testid="cross-helper-progress" role="status">
-            <strong>
-              {CROSS_EDGE_IDS.length - unplaced.length} of {CROSS_EDGE_IDS.length} placed.
-            </strong>{' '}
-            {unplaced.length === 1
-              ? `Put the ${edgeName(unplaced[0])} edge on the cube and the moves will appear here.`
-              : `Still to place: ${unplaced.map(edgeName).join(', ')}. Once all four are down I can work out what to do.`}
-          </p>
-        )}
-
-        {ready && !finished && (
+        {solvable.length > 1 && !finished && (
           <section className="cross-helper-step">
-            <h3>Solving the {edgeName(target!)} edge</h3>
-            <p className="cross-helper-note">Tap another to work on that one instead.</p>
+            <h3>Work on a different one</h3>
             <div className="cross-helper-choices" role="group" aria-label="Edges still to solve">
-              {remaining.map((id) => (
+              {solvable.map((id) => (
                 <button
                   key={id}
                   className={`cross-helper-toggle ${target === id ? 'cross-helper-toggle--on' : ''}`}
