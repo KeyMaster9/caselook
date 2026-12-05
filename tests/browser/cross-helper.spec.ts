@@ -1,5 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 import { createDefaultData } from '../../src/lib/state';
+
+/**
+ * Only slots on the front face are tapped. In 3D a cubie further back can have its projected
+ * centre covered by one in front, so tapping it would quietly land somewhere else.
+ */
+const FRONT_RING = {
+  UF: '0,1,1',
+  FR: '1,0,1',
+  DF: '0,-1,1',
+  FL: '-1,0,1',
+} as const;
 
 async function openHelper(page: Page) {
   const data = createDefaultData();
@@ -15,73 +26,117 @@ async function openHelper(page: Page) {
     page.getByRole('region', { name: 'Animated cross lesson', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Help with my piece', exact: true }).click();
-  await expect(page.getByTestId('cross-helper')).toBeVisible();
-  return page.getByTestId('cross-helper');
+  const helper = page.getByTestId('cross-helper');
+  await expect(helper).toBeVisible();
+  return helper;
 }
 
-test('the cross lesson offers help without digging through the lessons menu', async ({ page }) => {
+/** Pointer down and up in one spot is a tap; moving in between is a camera drag. */
+async function tapSlot(page: Page, position: string) {
+  const box = (await page
+    .locator(`.cross-helper-cube [data-position="${position}"]`)
+    .first()
+    .boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+async function hold(helper: Locator, id: string) {
+  await helper.locator(`[data-piece="${id}"]`).click();
+}
+
+/**
+ * Lays all four edges around the front face, which is the part always facing the camera. The
+ * assignment is shifted so that none of them starts in its own home slot already solved.
+ */
+async function layOutFrontRing(page: Page, helper: Locator) {
+  const ids = ['1,1,0', '0,1,-1', '-1,1,0', '0,1,1'];
+  const slots = [FRONT_RING.UF, FRONT_RING.FR, FRONT_RING.DF, FRONT_RING.FL];
+  for (let index = 0; index < ids.length; index += 1) {
+    await hold(helper, ids[index]);
+    await tapSlot(page, slots[index]);
+  }
+  await expect(helper).toHaveAttribute('data-ready', 'true');
+}
+
+test('starts with nothing placed and a cube to tap', async ({ page }) => {
   const helper = await openHelper(page);
-  await expect(page.getByRole('dialog', { name: 'Where is your piece?' })).toBeVisible();
-  // Twelve slots to choose from, and nothing computed until a choice is made.
-  await expect(helper.locator('[data-slot]')).toHaveCount(12);
-  await expect(page.getByTestId('cross-helper-answer')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Lay out your cross' })).toBeVisible();
+  await expect(helper).toHaveAttribute('data-ready', 'false');
+  await expect(helper.locator('[data-piece]')).toHaveCount(4);
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(0);
+  // Nothing to solve until the whole layout has been described.
+  await expect(helper.locator('[data-solve]')).toHaveCount(0);
 });
 
-test('solves the flipped-in-place case that a learner could not find before', async ({ page }) => {
+test('places an edge where it is tapped and flips it when tapped again', async ({ page }) => {
   const helper = await openHelper(page);
-  // Dad's case: the edge is in its slot, but the cross colour faces front instead of up.
-  await helper.locator('[data-slot="UF"]').click();
-  await helper.locator('[data-facing="F"]').click();
-  const answer = page.getByTestId('cross-helper-answer');
-  await expect(answer).toBeVisible();
-  await expect(answer.locator('code')).not.toBeEmpty();
-  await expect(page.getByTestId('cross-helper-playback')).toBeVisible();
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.FR);
+  const piece = helper.locator('[data-piece="0,1,1"]');
+  await expect(piece).toHaveAttribute('data-placed', 'true');
+  const placed = await piece.innerText();
+  // Tapping an occupied slot flips which way the cross colour points, without moving it.
+  await tapSlot(page, FRONT_RING.FR);
+  await expect(piece).not.toHaveText(placed);
+  await expect(piece).toHaveAttribute('data-placed', 'true');
 });
 
-test('recognises an edge that is already finished', async ({ page }) => {
+test('offers every unsolved edge once the layout is complete', async ({ page }) => {
   const helper = await openHelper(page);
-  await helper.locator('[data-slot="UF"]').click();
-  await helper.locator('[data-facing="U"]').click();
-  await expect(page.getByTestId('cross-helper-answer')).toContainText('already finished');
-  await expect(page.getByTestId('cross-helper-playback')).toHaveCount(0);
+  await layOutFrontRing(page, helper);
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(4);
+  await expect(helper.locator('[data-solve]')).toHaveCount(4);
 });
 
-test('protects the edges the learner says are done, and the answer really solves theirs', async ({
-  page,
-}) => {
+test('an answer really solves the edge it was asked about', async ({ page }) => {
   const helper = await openHelper(page);
-  for (const id of ['1,1,0', '0,1,-1', '-1,1,0'])
-    await helper.locator(`[data-edge-id="${id}"]`).click();
-  await helper.locator('[data-slot="BL"]').click();
-  await helper.locator('[data-facing="B"]').click();
+  await layOutFrontRing(page, helper);
+  await helper.locator('[data-solve]').first().click();
   const playback = page.getByTestId('cross-helper-playback');
   await expect(playback).toBeVisible();
-  // Step to the end: the target edge is solved and the other three are back where they were.
   const chips = playback.locator('.cross-move-chip');
   const length = await chips.count();
   expect(length).toBeGreaterThan(0);
   await chips.nth(length - 1).click();
-  await expect(playback).toHaveAttribute('data-move-index', String(length));
   await expect(playback).toHaveAttribute('data-target-solved', 'true');
-  await expect(playback).toHaveAttribute('data-cross-complete', 'true');
 });
 
-test('explains when a ticked edge cannot really be finished', async ({ page }) => {
+test('works through all four edges and finishes the cross', async ({ page }) => {
   const helper = await openHelper(page);
-  await helper.locator('[data-edge-id="1,1,0"]').click();
-  // The target is sitting in the right-hand cross slot, so that edge has been pushed out.
-  await helper.locator('[data-slot="UR"]').click();
-  await helper.locator('[data-facing="U"]').click();
-  await expect(page.getByTestId('cross-helper-answer')).toContainText('pushed out');
+  await layOutFrontRing(page, helper);
+  for (let round = 0; round < 4; round += 1) {
+    const pending = helper.locator('[data-solve]');
+    if ((await pending.count()) === 0) break;
+    await pending.first().click();
+    await expect(page.getByTestId('cross-helper-answer')).toBeVisible();
+    await page.getByRole('button', { name: 'Done — next edge' }).click();
+  }
+  await expect(page.getByTestId('cross-helper-finished')).toBeVisible();
+  await expect(helper.locator('[data-solve]')).toHaveCount(0);
 });
 
-test('finds a shorter answer when nothing else is finished yet', async ({ page }) => {
+test('start again clears the layout', async ({ page }) => {
   const helper = await openHelper(page);
-  await helper.locator('[data-slot="DR"]').click();
-  await helper.locator('[data-facing="D"]').click();
-  const free = await page.getByTestId('cross-helper-answer').locator('code').innerText();
-  for (const id of ['1,1,0', '0,1,-1', '-1,1,0'])
-    await helper.locator(`[data-edge-id="${id}"]`).click();
-  const careful = await page.getByTestId('cross-helper-answer').locator('code').innerText();
-  expect(free.split(' ').length).toBeLessThanOrEqual(careful.split(' ').length);
+  await hold(helper, '0,1,1');
+  await tapSlot(page, FRONT_RING.DF);
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(1);
+  await helper.getByTestId('cross-helper-reset').click();
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(0);
+  await expect(helper).toHaveAttribute('data-ready', 'false');
+});
+
+test('dragging the cube looks around instead of placing a piece', async ({ page }) => {
+  const helper = await openHelper(page);
+  await hold(helper, '0,1,1');
+  const box = (await page
+    .locator(`.cross-helper-cube [data-position="${FRONT_RING.UF}"]`)
+    .first()
+    .boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(helper.locator('[data-piece][data-placed]')).toHaveCount(0);
 });

@@ -5791,3 +5791,74 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   margin: 0;
   font-size: 13px;
 }
+
+/* Laying the cross out: a tray of the four edges beside a cube you tap to place them. */
+.cross-helper-layout {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 720px) {
+  .cross-helper-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}
+.cross-helper-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cross-helper-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+}
+.cross-helper-piece:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-raised);
+}
+.cross-helper-piece--held {
+  border-color: var(--border-hover);
+  background: var(--surface-raised);
+  box-shadow: inset 2px 0 0 currentColor;
+}
+.cross-helper-piece--done {
+  opacity: 0.65;
+}
+.cross-helper-piece-name {
+  font-size: 13px;
+  font-weight: 550;
+}
+.cross-helper-piece-where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.cross-helper-cube {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cross-helper-cube .animated-cube {
+  min-height: 240px;
+}
+/* An empty slot a held piece could go into, and the slot the held piece is already in. */
+.cube-cubie[data-slot-available='true'] .cube-sticker {
+  outline: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent);
+  outline-offset: -3px;
+  cursor: pointer;
+}
+.cube-cubie[data-slot-selected='true'] .cube-sticker {
+  outline: 2px solid var(--border-hover);
+  outline-offset: -2px;
+}

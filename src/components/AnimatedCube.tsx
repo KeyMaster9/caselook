@@ -42,6 +42,9 @@ export default function AnimatedCube({
   preview = false,
   lessonKind = 'cross',
   targetId: selectedTargetId,
+  onSlotClick,
+  highlightSlots,
+  selectedSlot,
 }: {
   cube: Cubie[];
   move: CubeMove | null;
@@ -51,6 +54,11 @@ export default function AnimatedCube({
   preview?: boolean;
   lessonKind?: LessonKind;
   targetId?: string;
+  /** Called with a slot position like "0,1,1" when one is tapped rather than dragged. */
+  onSlotClick?(position: string): void;
+  /** Slot positions to mark as available, so a learner can see where a piece may go. */
+  highlightSlots?: readonly string[];
+  selectedSlot?: string | null;
 }) {
   const lastLayer = isLastLayerLesson(lessonKind);
   const targetId = selectedTargetId ?? (lessonKind === 'corners' ? FIRST_CORNER_ID : CROSS_EDGE_ID);
@@ -70,6 +78,7 @@ export default function AnimatedCube({
         }
       : { pitch: -28, yaw: lessonKind === 'middle-edges' && targetId.startsWith('-1,') ? 32 : -32 };
   });
+  const tapped = useRef<string | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; pitch: number; yaw: number } | null>(
     null,
   );
@@ -104,6 +113,12 @@ export default function AnimatedCube({
           if (preview) return;
           if (!event.isPrimary || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
+          // Capturing the pointer retargets later events to the viewport, so note which piece
+          // was actually under the finger now, while the event still points at it.
+          tapped.current =
+            (event.target as HTMLElement)
+              .closest('[data-position]')
+              ?.getAttribute('data-position') ?? null;
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, ...view };
         }}
         onPointerMove={(event) => {
@@ -116,7 +131,16 @@ export default function AnimatedCube({
             yaw: drag.current.yaw + (event.clientX - drag.current.x) * 0.5,
           });
         }}
-        onPointerUp={clearDrag}
+        onPointerUp={(event) => {
+          // A tap is a drag that never went anywhere, so only then does it count as a choice.
+          const started = drag.current;
+          clearDrag();
+          if (!onSlotClick || !started) return;
+          const travelled =
+            Math.abs(event.clientX - started.x) + Math.abs(event.clientY - started.y);
+          if (travelled > 6) return;
+          if (tapped.current) onSlotClick(tapped.current);
+        }}
         onPointerCancel={clearDrag}
         onLostPointerCapture={clearDrag}
         onKeyDown={(event) => {
@@ -167,6 +191,12 @@ export default function AnimatedCube({
                   data-middle-edge={isMiddleEdge(cubie) ? 'true' : undefined}
                   data-last-layer={lastLayer && isLastLayerPiece(cubie) ? 'true' : undefined}
                   data-position={cubie.position.join(',')}
+                  data-slot-available={
+                    highlightSlots?.includes(cubie.position.join(',')) ? 'true' : undefined
+                  }
+                  data-slot-selected={
+                    selectedSlot === cubie.position.join(',') ? 'true' : undefined
+                  }
                   style={{
                     transform: `translate3d(calc(var(--cubie-size) * ${cubie.position[0]}), calc(var(--cubie-size) * ${-cubie.position[1]}), calc(var(--cubie-size) * ${cubie.position[2]}))`,
                   }}
