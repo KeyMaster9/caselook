@@ -68,8 +68,20 @@ self.addEventListener('fetch', event => {
   }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    const shellUrl = new URL('index.html', self.registration.scope).href;
+    // The shell names hashed files that a deploy replaces, so a cached one can outlive the files
+    // it points at and render nothing. Ask the network first and keep the cached copy for offline.
     if (request.mode === 'navigate') {
-      const shell = await cache.match(new URL('index.html', self.registration.scope).href);
+      try {
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok) {
+          await cache.put(shellUrl, fresh.clone());
+          return fresh;
+        }
+      } catch (error) {
+        // Offline, so fall through to whatever was saved last time.
+      }
+      const shell = await cache.match(shellUrl);
       if (shell) {
         return shell;
       }
@@ -78,7 +90,12 @@ self.addEventListener('fetch', event => {
     if (saved) {
       return saved;
     }
-    return fetch(request);
+    try {
+      return await fetch(request);
+    } catch (error) {
+      // Rejecting here would blank the page; an empty 504 lets the app handle its own failure.
+      return new Response('', { status: 504, statusText: 'Offline and not cached' });
+    }
   })());
 });
 `;
@@ -109,6 +126,7 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5180, strictPort: true },
+  // allowedHosts lets a Cloudflare quick tunnel reach the dev server for phone testing.
+  server: { port: 5180, strictPort: true, allowedHosts: ['.trycloudflare.com'] },
   preview: { port: 4180, strictPort: true },
 });
