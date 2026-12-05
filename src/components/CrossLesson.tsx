@@ -9,7 +9,15 @@ import {
 } from '../training/crossTechniques';
 import CrossTechniqueSelector from './CrossTechniqueSelector';
 import CrossHelper from './CrossHelper';
-import type { CrossPlacement } from '../training/crossHelp';
+import { CROSS_EDGE_IDS } from '../lib/cubeGeometry';
+import { colorName, cubeOrientation } from '../lib/colors';
+import {
+  crossLessonFor,
+  firstSolvableEdge,
+  placedEdgeSolved,
+  placementAfter,
+  type CrossPlacement,
+} from '../training/crossHelp';
 import CubeLessonPlayer from './CubeLessonPlayer';
 import CubeNotationModal from './CubeNotationModal';
 import Modal from './Modal';
@@ -20,22 +28,58 @@ export default function CrossLesson({
   paused = false,
   onNext,
   onOverview,
+  placement,
+  onPlacement,
 }: {
   preferences: CrossPreferences;
   onChange(value: CrossPreferences): void;
   paused?: boolean;
   onNext(): void;
   onOverview(): void;
+  /** The learner own cross layout, saved with the rest of their progress. */
+  placement: CrossPlacement;
+  onPlacement(value: CrossPlacement): void;
 }) {
   const technique = crossTechniqueForCase(preferences.caseId);
-  const example = technique.example;
   const [dialog, setDialog] = useState<'notation' | 'cases' | 'physical' | 'helper' | null>(null);
   const [revision, setRevision] = useState(0);
   const [showPreparation, setShowPreparation] = useState(false);
   const [showTopRemoval, setShowTopRemoval] = useState(false);
   const [copyState, setCopyState] = useState('Copy moves');
-  // Kept out here so closing the helper and opening it again does not lose the layout.
-  const [helperPlacement, setHelperPlacement] = useState<CrossPlacement>({});
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  /**
+   * Once a learner has described their own cube the lesson is about that, not a worked example.
+   * Falling back to the example only when there is nothing of theirs left to solve.
+   */
+  const target =
+    chosen && placement[chosen] && !placedEdgeSolved(chosen, placement[chosen])
+      ? chosen
+      : firstSolvableEdge(placement);
+  const own = target ? crossLessonFor(placement, target) : null;
+  const example = own?.example ?? technique.example;
+  const teaching = own?.teaching ?? technique;
+  const solvable = CROSS_EDGE_IDS.filter(
+    (id) => placement[id] && !placedEdgeSolved(id, placement[id]),
+  );
+  const placedCount = CROSS_EDGE_IDS.filter((id) => placement[id]).length;
+  const colourOf = (face: string) =>
+    cubeOrientation(preferences.primary, preferences.front)[
+      ({ U: 'up', D: 'down', F: 'front', B: 'back', R: 'right', L: 'left' } as const)[face as 'U']
+    ];
+  const edgeName = (id: string) =>
+    `${colorName(cubeOrientation(preferences.primary, preferences.front).up)}–${colorName(
+      colourOf(
+        ({ '0,1,1': 'F', '1,1,0': 'R', '0,1,-1': 'B', '-1,1,0': 'L' } as const)[id as '0,1,1'],
+      ),
+    )}`;
+
+  function takeAnswer() {
+    if (!own) return;
+    onPlacement(placementAfter(placement, own));
+    setChosen(null);
+    setRevision((value) => value + 1);
+  }
   function choose(id: CrossTechniqueId) {
     onChange({ ...preferences, caseId: getCrossTechnique(id).example.id });
     setRevision((value) => value + 1);
@@ -74,11 +118,61 @@ export default function CrossLesson({
           <BookOpen size={18} />
         </button>
       </header>
+      {placedCount > 0 && (
+        <div className="cross-own-banner" data-testid="cross-own-banner">
+          <span>
+            {own ? (
+              <>
+                <strong>Your cube · {edgeName(own.targetId)}</strong>{' '}
+                {solvable.length > 1 ? `${solvable.length} edges left to do` : 'last one to do'}
+              </>
+            ) : (
+              <>
+                <strong>Your cube</strong> every edge you told me about is finished
+              </>
+            )}
+          </span>
+          <span className="cross-own-actions">
+            {solvable
+              .filter((id) => id !== own?.targetId)
+              .map((id) => (
+                <button
+                  key={id}
+                  className="text-button"
+                  data-switch={id}
+                  onClick={() => setChosen(id)}
+                >
+                  {edgeName(id)}
+                </button>
+              ))}
+            {own && (
+              <button
+                className="button button--primary"
+                data-testid="cross-take-answer"
+                onClick={takeAnswer}
+              >
+                Done <ArrowRight size={14} />
+              </button>
+            )}
+            <button
+              className="text-button"
+              data-testid="cross-clear-own"
+              onClick={() => {
+                onPlacement({});
+                setChosen(null);
+                setRevision((value) => value + 1);
+              }}
+            >
+              Clear
+            </button>
+          </span>
+        </div>
+      )}
       <CubeLessonPlayer
         key={`${example.id}/${revision}`}
         example={example}
         preferences={preferences}
-        teaching={technique}
+        teaching={teaching}
         suspended={paused || dialog !== null}
       />
       <footer className="cross-lesson-footer">
@@ -110,8 +204,8 @@ export default function CrossLesson({
       {dialog === 'helper' && (
         <CrossHelper
           preferences={preferences}
-          placement={helperPlacement}
-          onPlacement={setHelperPlacement}
+          placement={placement}
+          onPlacement={onPlacement}
           onClose={() => setDialog(null)}
         />
       )}

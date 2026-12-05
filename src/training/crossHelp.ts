@@ -10,6 +10,7 @@
 import {
   applyCubeMoves,
   createCube,
+  invertMoves,
   parseCubeMoves,
   faceVectors,
   sameVector,
@@ -22,7 +23,8 @@ import {
   type Cubie,
   type Vector3,
 } from '../lib/cubeGeometry.ts';
-import { edgeLocations, type EdgeLocation } from './cross.ts';
+import { edgeLocations, moveDescription, type EdgeLocation } from './cross.ts';
+import type { CubeLessonExample, CubeTeaching } from './cubeLesson.ts';
 
 /** Every face turn a beginner knows, which is all this search is allowed to use. */
 const MOVES: CubeMove[] = (['U', 'D', 'F', 'B', 'L', 'R'] as CubeFace[]).flatMap((face) => [
@@ -428,4 +430,120 @@ export function teachCrossEdge(
     if (!frontier.length) break;
   }
   return null;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Turning a learner's own cube into the lesson.
+ *
+ * A worked example is a fallback, not the point. Once someone has said where their edges are,
+ * the lesson itself should be about that cube, so the same answer drives both screens.
+ * ------------------------------------------------------------------------------------------- */
+
+/** The first edge that has been placed and still needs solving, or null when there is none. */
+export function firstSolvableEdge(placement: CrossPlacement): string | null {
+  return CROSS_EDGE_IDS.find((id) => placement[id] && !placedEdgeSolved(id, placement[id])) ?? null;
+}
+
+export function solvedEdgeCount(placement: CrossPlacement): number {
+  return CROSS_EDGE_IDS.filter((id) => placedEdgeSolved(id, placement[id])).length;
+}
+
+export interface CrossOwnLesson {
+  targetId: string;
+  solution: CrossLesson;
+  example: CubeLessonExample;
+  teaching: CubeTeaching;
+}
+
+/**
+ * Builds the playable lesson for one edge of a learner's own layout: the same two stages the
+ * taught insertions use, with a line per move.
+ */
+export function crossLessonFor(placement: CrossPlacement, targetId: string): CrossOwnLesson | null {
+  const solution = teachCrossEdge(placement, targetId);
+  if (!solution || solution.alreadySolved || !solution.moves.length) return null;
+  const { setup, insertion } = solution;
+  const cube = placementCube(placement);
+  const lastOne =
+    CROSS_EDGE_IDS.filter((id) => id !== targetId && !placedEdgeSolved(id, placement[id]))
+      .length === 0;
+  return {
+    targetId,
+    solution,
+    example: {
+      id: `${targetId}/${solution.moves.join('')}`,
+      targetId,
+      location: positionSlot(cube.find((entry) => entry.id === targetId)!.position),
+      cube,
+      moves: solution.moves,
+      exampleSetupMoves: invertMoves(solution.moves),
+      insertionIndex: setup.length,
+      alignmentMoves: setup,
+      insertionMoves: insertion.moves,
+    },
+    teaching: {
+      name: insertion.name,
+      setupLabel: setup.length ? '1. Move it into position' : '1. Already in position',
+      insertLabel: `2. ${insertion.name}`,
+      setupSummary: setup.join(' ') || 'Nothing to do',
+      insertSummary: insertion.moves.join(' '),
+      introduction: `Bring the edge ${insertion.recognition}, then run the ${insertion.name.toLowerCase()} you already know.`,
+      completion: lastOne
+        ? 'That is the last one you told me about: this cross is finished.'
+        : 'That edge is done. Take it and move on to the next one.',
+      instructions: [
+        ...setup.map(
+          (move, index) =>
+            `${moveDescription(move)}${index === setup.length - 1 ? ` The edge is now ${insertion.recognition}.` : ''}`,
+        ),
+        ...insertion.moves.map(
+          (move, index) =>
+            `${insertion.name}: ${moveDescription(move)}${index === insertion.moves.length - 1 ? ' Both of its colours now match their centres.' : ''}`,
+        ),
+      ],
+    },
+  };
+}
+
+/** Rolls the layout forward once an answer has been taken, leaving unknown edges unknown. */
+export function placementAfter(placement: CrossPlacement, lesson: CrossOwnLesson): CrossPlacement {
+  const cube = applyCubeMoves(placementCube(placement), lesson.solution.moves);
+  const next: CrossPlacement = {};
+  for (const id of CROSS_EDGE_IDS) {
+    if (!placement[id] && id !== lesson.targetId) continue;
+    const cubie = cube.find((entry) => entry.id === id)!;
+    const up = cubie.stickers.find((sticker) => sticker.face === 'U')!;
+    next[id] = { slot: positionSlot(cubie.position), facing: vectorFace(up.normal) };
+  }
+  return next;
+}
+
+export function createCrossPlacement(): CrossPlacement {
+  return {};
+}
+
+/**
+ * A layout is a note about the cube in someone's hands, not progress they have earned. Throwing
+ * on a bad one would reject the whole save and take their practice history with it, so anything
+ * that could not describe a real cube is simply forgotten and they lay it out again.
+ */
+export function parseCrossPlacement(value: unknown): CrossPlacement {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return createCrossPlacement();
+  const saved = value as Record<string, unknown>;
+  const placement: CrossPlacement = {};
+  const used = new Set<string>();
+  for (const id of CROSS_EDGE_IDS) {
+    const entry = saved[id];
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const { slot, facing } = entry as { slot?: unknown; facing?: unknown };
+    if (typeof slot !== 'string' || !Object.hasOwn(edgeLocations, slot)) continue;
+    if (typeof facing !== 'string' || !slotFaces(slot as EdgeLocation).includes(facing as CubeFace))
+      continue;
+    // Two edges in one slot is impossible on a real cube; keep the first and drop the rest.
+    if (used.has(slot)) continue;
+    used.add(slot);
+    placement[id] = { slot: slot as EdgeLocation, facing: facing as CubeFace };
+  }
+  return placement;
 }

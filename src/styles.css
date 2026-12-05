@@ -5871,3 +5871,33 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   font-size: 13px;
   line-height: 1.55;
 }
+
+/* "This is your cube, not an example" — shown above the player once a layout is saved. */
+.cross-own-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-hover);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cross-own-banner strong {
+  font-weight: 550;
+}
+.cross-own-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cross-own-actions .button,
+.cross-own-actions .text-button {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+}

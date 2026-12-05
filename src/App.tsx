@@ -315,6 +315,13 @@ export default function App() {
                     beginner: { ...previous.beginner, middleEdges },
                   }))
                 }
+                crossPlacement={data.beginner.crossPlacement}
+                onCrossPlacement={(crossPlacement) =>
+                  update((previous) => ({
+                    ...previous,
+                    beginner: { ...previous.beginner, crossPlacement },
+                  }))
+                }
                 lastLayerPreferences={data.beginner.lastLayer}
                 onLastLayerPreferences={(lastLayer) =>
                   update((previous) => ({

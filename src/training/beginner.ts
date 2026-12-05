@@ -15,6 +15,7 @@ import {
   parseLastLayerPreferences,
   type LastLayerPreferences,
 } from './lastLayer';
+import { createCrossPlacement, parseCrossPlacement, type CrossPlacement } from './crossHelp';
 export const beginnerSteps = [
   {
     id: 'first-cross',
@@ -91,6 +92,8 @@ export interface BeginnerLearningState {
   corners: CornerPreferences;
   middleEdges: MiddleEdgePreferences;
   lastLayer: LastLayerPreferences;
+  /** The learner own cross layout, so the lesson can be about their cube. */
+  crossPlacement: CrossPlacement;
 }
 
 export function getBeginnerStep(id: string) {
@@ -107,6 +110,7 @@ export function createBeginnerState(): BeginnerLearningState {
     corners: defaultCornerPreferences(),
     middleEdges: defaultMiddleEdgePreferences(),
     lastLayer: defaultLastLayerPreferences(),
+    crossPlacement: createCrossPlacement(),
   };
 }
 
@@ -124,5 +128,6 @@ export function parseBeginnerState(value: unknown): BeginnerLearningState {
     corners: parseCornerPreferences(saved.corners),
     middleEdges: parseMiddleEdgePreferences(saved.middleEdges),
     lastLayer: parseLastLayerPreferences(saved.lastLayer),
+    crossPlacement: parseCrossPlacement(saved.crossPlacement),
   };
 }

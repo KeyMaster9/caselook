@@ -9,6 +9,7 @@ import MiddleEdgeLesson from './MiddleEdgeLesson';
 import type { MiddleEdgePreferences } from '../training/middleEdges';
 import LastLayerLesson, { type LastLayerStep } from './LastLayerLesson';
 import type { LastLayerPreferences, LastCrossCaseId } from '../training/lastLayer';
+import type { CrossPlacement } from '../training/crossHelp';
 
 const lastLayerSteps: LastLayerStep[] = [
   'last-cross',
@@ -33,6 +34,8 @@ export default function BeginnerLearning({
   onMiddleEdgePreferences,
   lastLayerPreferences,
   onLastLayerPreferences,
+  crossPlacement,
+  onCrossPlacement,
   paused = false,
 }: {
   stepId: BeginnerStepId;
@@ -47,6 +50,8 @@ export default function BeginnerLearning({
   onMiddleEdgePreferences(value: MiddleEdgePreferences): void;
   lastLayerPreferences: LastLayerPreferences;
   onLastLayerPreferences(value: LastLayerPreferences): void;
+  crossPlacement: CrossPlacement;
+  onCrossPlacement(value: CrossPlacement): void;
   paused?: boolean;
 }) {
   const step = getBeginnerStep(stepId);
@@ -106,6 +111,8 @@ export default function BeginnerLearning({
             <CrossLesson
               preferences={crossPreferences}
               onChange={onCrossPreferences}
+              placement={crossPlacement}
+              onPlacement={onCrossPlacement}
               paused={paused}
               onNext={() => onStep(beginnerSteps[1].id)}
               onOverview={onOverview}
