@@ -3,7 +3,6 @@ import { Check, RotateCw, Undo2 } from 'lucide-react';
 import { colorName, cubeOrientation } from '../lib/colors';
 import {
   applyCubeMoves,
-  turnCube,
   invertMoves,
   CROSS_EDGE_IDS,
   faceVectors,
@@ -12,7 +11,12 @@ import {
   type Cubie,
   type Vector3,
 } from '../lib/cubeGeometry';
-import { edgeLocations, type CrossPreferences, type EdgeLocation } from '../training/cross';
+import {
+  edgeLocations,
+  moveDescription,
+  type CrossPreferences,
+  type EdgeLocation,
+} from '../training/cross';
 import {
   CROSS_EDGE_HOMES,
   edgeInSlot,
@@ -22,10 +26,10 @@ import {
   positionSlot,
   slotFaces,
   slotPosition,
-  solveFromPlacement,
+  teachCrossEdge,
   type CrossPlacement,
 } from '../training/crossHelp';
-import type { CubeLessonExample } from '../training/cubeLesson';
+import type { CubeLessonExample, CubeTeaching } from '../training/cubeLesson';
 import AnimatedCube from './AnimatedCube';
 import CubeLessonPlayer from './CubeLessonPlayer';
 import Modal from './Modal';
@@ -38,10 +42,6 @@ const SIDE_FACE: Record<string, CubeFace> = {
   '-1,1,0': 'L',
 };
 const FACE_KEY = { U: 'up', D: 'down', F: 'front', B: 'back', R: 'right', L: 'left' } as const;
-
-const edgeIsSolved = (cubie: Cubie) =>
-  cubie.position.join(',') === cubie.id &&
-  cubie.stickers.every((sticker) => sameVector(sticker.normal, faceVectors[sticker.face]));
 
 /** Reads a layout back off a cube, so finishing one edge rolls straight into the next. */
 function readPlacement(cube: Cubie[]): CrossPlacement {
@@ -80,21 +80,13 @@ export default function CrossHelper({
   const freeSlots = ALL_SLOTS.filter((slot) => !taken.includes(slot));
 
   const solution = useMemo(
-    () => (ready && target ? solveFromPlacement(placement, target) : null),
+    () => (ready && target ? teachCrossEdge(placement, target) : null),
     [ready, target, placement],
   );
 
   const example = useMemo<CubeLessonExample | null>(() => {
     if (!solution || !target || solution.alreadySolved || !solution.moves.length) return null;
     const from = placementCube(placement);
-    let frame: Cubie[] = from;
-    const insertionIndex = Math.max(
-      0,
-      solution.moves.findIndex((move) => {
-        frame = turnCube(frame, move);
-        return edgeIsSolved(frame.find((entry) => entry.id === target)!);
-      }),
-    );
     return {
       id: `${target}/${solution.moves.join('')}`,
       targetId: target,
@@ -102,9 +94,45 @@ export default function CrossHelper({
       cube: from,
       moves: solution.moves,
       exampleSetupMoves: invertMoves(solution.moves),
-      insertionIndex,
-      alignmentMoves: solution.moves.slice(0, insertionIndex),
-      insertionMoves: solution.moves.slice(insertionIndex),
+      // The stages are the lesson's own: get it into position, then run the insertion.
+      insertionIndex: solution.setup.length,
+      alignmentMoves: solution.setup,
+      insertionMoves: solution.insertion.moves,
+    };
+  }, [solution, target, placement]);
+
+  /** Describes the answer in the lesson's own terms, so the player explains rather than lists. */
+  const teaching = useMemo<CubeTeaching | null>(() => {
+    if (!solution || solution.alreadySolved || !solution.moves.length) return null;
+    const { setup, insertion } = solution;
+    // Is this the last edge that still needs work? Then the cross really is done afterwards.
+    const lastOne =
+      CROSS_EDGE_IDS.filter((id) => id !== target && !placedEdgeSolved(id, placement[id]))
+        .length === 0;
+    return {
+      name: insertion.name,
+      setupLabel: setup.length ? '1. Move it into position' : '1. Already in position',
+      insertLabel: `2. ${insertion.name}`,
+      setupSummary: setup.join(' ') || 'Nothing to do',
+      insertSummary: insertion.moves.join(' '),
+      introduction: `Bring the edge ${insertion.recognition}, then run the ${insertion.name.toLowerCase()} you already know.`,
+      completion: lastOne
+        ? 'That is the fourth one: your cross is finished.'
+        : 'That edge is done. Take Done below and lay out the next one.',
+      instructions: [
+        ...setup.map(
+          (move, index) =>
+            `${moveDescription(move)}${index === setup.length - 1 ? ` The edge is now ${insertion.recognition}.` : ''}`,
+        ),
+        ...insertion.moves.map(
+          (move, index) =>
+            `${insertion.name}: ${moveDescription(move)}${
+              index === insertion.moves.length - 1
+                ? ' Both of its colours now match their centres.'
+                : ''
+            }`,
+        ),
+      ],
     };
   }, [solution, target, placement]);
 
@@ -278,6 +306,7 @@ export default function CrossHelper({
               key={example.id}
               example={example}
               preferences={preferences}
+              teaching={teaching ?? undefined}
               testId="cross-helper-playback"
               embedded
             />

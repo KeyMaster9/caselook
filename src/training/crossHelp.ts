@@ -8,7 +8,9 @@
  * breadth-first, so the answer is always the shortest one that exists.
  */
 import {
+  applyCubeMoves,
   createCube,
+  parseCubeMoves,
   faceVectors,
   sameVector,
   turnCube,
@@ -276,6 +278,148 @@ export function solveFromPlacement(
         if (seen.has(key)) continue;
         const moves = [...entry.moves, move];
         if (done(cube)) return { moves, cube: start, alreadySolved: false, displaced: null };
+        seen.add(key);
+        next.push({ cube, moves });
+      }
+    }
+    frontier = next;
+    if (!frontier.length) break;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Teaching the solve rather than just ending it.
+ *
+ * The shortest answer is often a two-move trick that happens to work and teaches nothing. A
+ * learner has been shown two insertions, so the useful answer is the one they already know:
+ * set the edge up underneath, then run the insertion they were taught.
+ * ------------------------------------------------------------------------------------------- */
+
+export type CrossInsertionId = 'matching' | 'adjacent';
+
+export interface CrossInsertion {
+  id: CrossInsertionId;
+  name: string;
+  slot: EdgeLocation;
+  facing: CubeFace;
+  moves: CubeMove[];
+  recognition: string;
+}
+
+/** The side each cross edge sits against, and the face clockwise of it seen from above. */
+const SIDE_OF: Record<string, CubeFace> = {
+  '0,1,1': 'F',
+  '1,1,0': 'R',
+  '0,1,-1': 'B',
+  '-1,1,0': 'L',
+};
+const CLOCKWISE: Record<CubeFace, CubeFace> = {
+  F: 'R',
+  R: 'B',
+  B: 'L',
+  L: 'F',
+  U: 'U',
+  D: 'D',
+};
+const asSlot = (a: CubeFace, b: CubeFace) =>
+  (Object.keys(edgeLocations) as EdgeLocation[]).find((slot) => {
+    const faces = slotFaces(slot);
+    return faces.includes(a) && faces.includes(b);
+  })!;
+
+/**
+ * The same two insertions the lesson teaches, aimed at whichever edge is being solved. Turning
+ * the whole cube so the target is in front is exactly these, written in the fixed view.
+ */
+export function insertionsFor(targetId: string): CrossInsertion[] {
+  const side = SIDE_OF[targetId];
+  const next = CLOCKWISE[side];
+  return [
+    {
+      id: 'matching',
+      name: 'Matching insertion',
+      slot: asSlot('D', side),
+      facing: 'D',
+      moves: parseCubeMoves(`${side}2`),
+      recognition: 'underneath its own centre with the cross colour facing down',
+    },
+    {
+      id: 'adjacent',
+      name: 'Adjacent insertion',
+      slot: asSlot('D', next),
+      facing: next,
+      moves: parseCubeMoves(`${next} ${side}' ${next}'`),
+      recognition: 'one slot clockwise, with the cross colour facing outwards',
+    },
+  ];
+}
+
+export interface CrossLesson {
+  /** Moves that bring the edge to where an insertion can take over. */
+  setup: CubeMove[];
+  insertion: CrossInsertion;
+  moves: CubeMove[];
+  alreadySolved: boolean;
+}
+
+function edgeAt(cube: Cubie[], id: string) {
+  const cubie = cube.find((entry) => entry.id === id)!;
+  const up = cubie.stickers.find((sticker) => sticker.face === 'U')!;
+  return { slot: positionSlot(cubie.position), facing: vectorFace(up.normal) };
+}
+
+/**
+ * Finds the shortest set-up that hands the edge to one of the taught insertions, leaving every
+ * finished cross edge where it was once the insertion has run too.
+ */
+export function teachCrossEdge(
+  placement: CrossPlacement,
+  targetId: string,
+  maxSetup = 6,
+): CrossLesson | null {
+  const start = placementCube(placement);
+  const insertions = insertionsFor(targetId);
+  const keep = CROSS_EDGE_IDS.filter(
+    (id) => id !== targetId && placedEdgeSolved(id, placement[id]),
+  );
+  const intact = (cube: Cubie[]) =>
+    edgeSolved(cube.find((entry) => entry.id === targetId)!) &&
+    keep.every((id) => edgeSolved(cube.find((entry) => entry.id === id)!));
+  if (intact(start)) return { setup: [], insertion: insertions[0], moves: [], alreadySolved: true };
+
+  /** Does an insertion finish the job from here, without wrecking what is already done? */
+  const finisher = (cube: Cubie[]) => {
+    const where = edgeAt(cube, targetId);
+    for (const insertion of insertions) {
+      if (where.slot !== insertion.slot || where.facing !== insertion.facing) continue;
+      if (intact(applyCubeMoves(cube, insertion.moves))) return insertion;
+    }
+    return null;
+  };
+
+  const ready = finisher(start);
+  if (ready) return { setup: [], insertion: ready, moves: ready.moves, alreadySolved: false };
+
+  const seen = new Set([stateKey(start)]);
+  let frontier: { cube: Cubie[]; moves: CubeMove[] }[] = [{ cube: start, moves: [] }];
+  for (let depth = 1; depth <= maxSetup; depth += 1) {
+    const next: typeof frontier = [];
+    for (const entry of frontier) {
+      for (const move of MOVES) {
+        if (entry.moves.length && entry.moves[entry.moves.length - 1][0] === move[0]) continue;
+        const cube = turnCube(entry.cube, move);
+        const key = stateKey(cube);
+        if (seen.has(key)) continue;
+        const moves = [...entry.moves, move];
+        const insertion = finisher(cube);
+        if (insertion)
+          return {
+            setup: moves,
+            insertion,
+            moves: [...moves, ...insertion.moves],
+            alreadySolved: false,
+          };
         seen.add(key);
         next.push({ cube, moves });
       }

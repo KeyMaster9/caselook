@@ -14,7 +14,9 @@ import {
   placementComplete,
   placementCube,
   slotFaces,
+  positionSlot,
   solveFromPlacement,
+  teachCrossEdge,
   solvedPlacement,
   type CrossPlacement,
 } from '../../src/training/crossHelp';
@@ -181,5 +183,75 @@ describe('home slots', () => {
   it('names where each cross edge belongs', () => {
     expect(CROSS_EDGE_HOMES['0,1,1']).toBe('UF');
     expect(new Set(Object.values(CROSS_EDGE_HOMES)).size).toBe(4);
+  });
+});
+
+describe('teaching the solve rather than just ending it', () => {
+  it('always finishes with one of the two insertions a learner was taught', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const placement = randomPlacement(seed);
+      for (const id of CROSS_EDGE_IDS) {
+        if (placedEdgeSolved(id, placement[id])) continue;
+        const lesson = teachCrossEdge(placement, id);
+        expect(lesson, `seed ${seed} ${id}`).not.toBeNull();
+        expect(['matching', 'adjacent']).toContain(lesson!.insertion.id);
+        // The answer is the set-up followed by that insertion, nothing else.
+        expect(lesson!.moves).toEqual([...lesson!.setup, ...lesson!.insertion.moves]);
+      }
+    }
+  });
+
+  it('actually solves the edge and keeps the finished ones', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const placement = randomPlacement(seed);
+      const done = CROSS_EDGE_IDS.filter((id) => placedEdgeSolved(id, placement[id]));
+      for (const id of CROSS_EDGE_IDS) {
+        if (placedEdgeSolved(id, placement[id])) continue;
+        const lesson = teachCrossEdge(placement, id)!;
+        const finished = applyCubeMoves(placementCube(placement), lesson.moves);
+        expect(solvedEdge(finished, id), `seed ${seed} ${id}`).toBe(true);
+        for (const kept of done)
+          expect(solvedEdge(finished, kept), `seed ${seed} ${id} kept ${kept}`).toBe(true);
+      }
+    }
+  });
+
+  it('hands the edge over in the position its insertion expects', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const placement = randomPlacement(seed);
+      for (const id of CROSS_EDGE_IDS) {
+        if (placedEdgeSolved(id, placement[id])) continue;
+        const lesson = teachCrossEdge(placement, id)!;
+        const afterSetup = applyCubeMoves(placementCube(placement), lesson.setup);
+        const cubie = afterSetup.find((entry) => entry.id === id)!;
+        const up = cubie.stickers.find((sticker) => sticker.face === 'U')!;
+        expect(positionSlot(cubie.position), `seed ${seed} ${id}`).toBe(lesson.insertion.slot);
+        expect(
+          sameVector(up.normal, faceVectors[lesson.insertion.facing]),
+          `seed ${seed} ${id}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('walks a whole cross using only taught insertions', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      let cube = placementCube(randomPlacement(seed));
+      let guard = 0;
+      while (!CROSS_EDGE_IDS.every((id) => solvedEdge(cube, id))) {
+        expect((guard += 1), `seed ${seed} looped`).toBeLessThan(6);
+        const placement = readPlacement(cube);
+        const next = CROSS_EDGE_IDS.find((id) => !placedEdgeSolved(id, placement[id]))!;
+        const lesson = teachCrossEdge(placement, next);
+        expect(lesson, `seed ${seed} ${next}`).not.toBeNull();
+        cube = applyCubeMoves(cube, lesson!.moves);
+      }
+    }
+  });
+
+  it('says so when there is nothing to do', () => {
+    const lesson = teachCrossEdge(solvedPlacement(), CROSS_EDGE_IDS[0])!;
+    expect(lesson.alreadySolved).toBe(true);
+    expect(lesson.moves).toEqual([]);
   });
 });

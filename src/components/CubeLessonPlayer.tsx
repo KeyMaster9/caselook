@@ -165,17 +165,17 @@ export default function CubeLessonPlayer({
   if (complete)
     instruction = prepareExample
       ? `Example prepared. Return to the lesson to solve this ${lessonKind === 'corners' ? 'corner' : 'edge'}.`
-      : lastLayer
-        ? // A cross case stops at the next shape rather than a solved cube, so it says so itself.
-          (teaching?.completion ??
-          (lastLayerState.complete
+      : // A lesson that stops short of finishing its whole step says so in its own words.
+        (teaching?.completion ??
+        (lastLayer
+          ? lastLayerState.complete
             ? 'The cube is solved. Every face matches its centre.'
-            : 'Step complete. The layers underneath are still solved.'))
-        : middleLesson
-          ? 'First two layers complete: the first layer and all four middle edges match.'
-          : lessonKind === 'corners'
-            ? 'First layer complete: the cross and all four corners match their centres.'
-            : 'Cross complete: all four edges match their centres.';
+            : 'Step complete. The layers underneath are still solved.'
+          : middleLesson
+            ? 'First two layers complete: the first layer and all four middle edges match.'
+            : lessonKind === 'corners'
+              ? 'First layer complete: the cross and all four corners match their centres.'
+              : 'Cross complete: all four edges match their centres.'));
   if (turn && turn.nextIndex < index)
     instruction = 'Undo the last move to see the previous position.';
   if (lessonKind === 'cross' && !prepareExample && !complete && edge.solved && !teaching)
