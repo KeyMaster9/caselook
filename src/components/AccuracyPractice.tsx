@@ -501,6 +501,7 @@ function AccuracyAttempt({
         aria-busy={busy && !error}
       >
         <PracticeScramble
+          f2l={set.trainerId === '333-f2l'}
           scramble={setup?.scramble}
           busy={busy}
           error={error}
@@ -554,10 +555,22 @@ function AccuracyAttempt({
                 <section className="practice-cube" id={cubeId} aria-label="Cube orientation">
                   <CaseDiagram
                     diagram={setup.diagram}
-                    label="Current case in the scramble’s actual orientation; front at the bottom"
+                    label={
+                      setup.diagram.kind === 'f2l'
+                        ? 'Current case in the scramble’s actual orientation'
+                        : 'Current case in the scramble’s actual orientation; front at the bottom'
+                    }
                   />
                   <span className="diagram-caption">
-                    TOP VIEW <span>↓ FRONT</span>
+                    {setup.diagram.kind === 'f2l' ? (
+                      <>
+                        CORNER VIEW <span>FRONT-RIGHT SLOT</span>
+                      </>
+                    ) : (
+                      <>
+                        TOP VIEW <span>↓ FRONT</span>
+                      </>
+                    )}
                   </span>
                 </section>
               )}

@@ -33,7 +33,7 @@ describe('beginner learning path', () => {
     expect(getAlgorithmSet(data.activeSetId).puzzleId).toBe('333');
     expect(puzzles[0].methods.map((method) => method.id)).toEqual(['cfop', 'beginner']);
     expect(data.beginner).toEqual(createBeginnerState());
-    expect(Object.keys(data.sets)).toEqual(['333-cfop-oll', '333-cfop-pll']);
+    expect(Object.keys(data.sets)).toEqual(['333-cfop-f2l', '333-cfop-oll', '333-cfop-pll']);
   });
 
   it('roundtrips the active beginner step through backups without touching CFOP progress', () => {

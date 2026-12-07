@@ -38,6 +38,8 @@ export default function AlgorithmEditor({
   const [selected, setSelected] = useState(progress.selected);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const f2l = set.trainerId === '333-f2l';
+  const sourceCase = set.name === 'PLL' ? definition.code : `${set.name}_${definition.id}`;
   const historyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusExecution) return;
@@ -127,6 +129,57 @@ export default function AlgorithmEditor({
         case before saving. The preview shows the default grip; your setups use your saved
         algorithm.
       </p>
+      {definition.variants && (
+        <details className="algorithm-variants" open>
+          <summary>Algorithm choices · {definition.variants.length}</summary>
+          <p className="field-help">
+            {f2l
+              ? 'All options solve the same front-right case.'
+              : 'All options solve this case. An alternative may use a different starting angle; practice sets it up for you.'}{' '}
+            Choose one, then save.
+          </p>
+          <div
+            className="algorithm-variant-list"
+            role="group"
+            aria-label={`${set.name} algorithm choices`}
+          >
+            {definition.variants.map((variant, index) => (
+              <button
+                key={variant.algorithm}
+                type="button"
+                className="algorithm-variant"
+                aria-pressed={algorithm === variant.algorithm}
+                onClick={() => setAlgorithm(variant.algorithm)}
+              >
+                <code>{variant.algorithm}</code>
+                <span>
+                  {index === 0 ? (f2l ? 'Suggested · ' : 'Default · ') : ''}
+                  {variant.moves} turns
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="field-help">
+            Alternatives from{' '}
+            <a
+              href={`https://www.speedcubedb.com/a/3x3/${set.name}/${sourceCase}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              SpeedCubeDB
+            </a>
+            {!f2l && (
+              <>
+                {' and '}
+                <a href="https://jsr.io/@moishy/algsets" target="_blank" rel="noreferrer">
+                  @moishy/algsets
+                </a>
+              </>
+            )}
+            . Turns exclude whole-cube rotations.
+          </p>
+        </details>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

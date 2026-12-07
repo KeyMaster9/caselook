@@ -1,4 +1,5 @@
 import type { AlgorithmCase } from '../../training/types.ts';
+import { ollChoices, withDefault } from './lastLayerChoices.ts';
 
 const definitions: Array<[number, string, string]> = [
   [1, 'Dot', "R U2 (R2 F R F') U2 (R' F R F')"],
@@ -76,6 +77,7 @@ export const cases: AlgorithmCase[] = definitions.map(([id, group, algorithm]) =
   label: `OLL ${id}`,
   group,
   algorithm,
+  variants: withDefault(algorithm, ollChoices[id]),
   name: nicknames[id] ?? group,
 }));
 

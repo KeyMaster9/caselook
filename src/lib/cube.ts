@@ -10,14 +10,14 @@ import type {
   TrainingSetup,
 } from '../training/types.ts';
 
-interface CubeEngine {
+export interface CubeEngine {
   puzzle: KPuzzle;
   orientations: Map<string, string>;
 }
 
 let enginePromise: Promise<CubeEngine> | null = null;
 
-async function getEngine(): Promise<CubeEngine> {
+export async function getEngine(): Promise<CubeEngine> {
   if (!enginePromise) {
     enginePromise = (async () => {
       const puzzle = await puzzles['3x3x3'].kpuzzle();
@@ -49,7 +49,10 @@ async function getEngine(): Promise<CubeEngine> {
   return enginePromise;
 }
 
-function normalise(pattern: KPattern, engine: CubeEngine): { pattern: KPattern; rotation: string } {
+export function normalise(
+  pattern: KPattern,
+  engine: CubeEngine,
+): { pattern: KPattern; rotation: string } {
   const key = pattern.patternData.CENTERS.pieces.join(',');
   const rotation = engine.orientations.get(key);
   if (rotation === undefined) {
@@ -221,14 +224,14 @@ function parity(values: number[]): number {
 
 // Tidies generated moves for display: trigger brackets are expanded, because a scramble is
 // executed move by move and an inverted grouping cannot be read off the page.
-function displayAlgorithm(algorithm: Alg): string {
+export function displayAlgorithm(algorithm: Alg): string {
   return algorithm
     .expand()
     .toString()
     .replace(/\b([URFDLBMESxyzurfdlb]w?)2'/g, (_move, face: string) => `${face}2`);
 }
 
-function randomPLL(puzzle: KPuzzle, random: () => number): KPattern {
+export function randomPLL(puzzle: KPuzzle, random: () => number): KPattern {
   const data = structuredClone(puzzle.defaultPattern().patternData);
   const corners = shuffledFour(random);
   const edges = shuffledFour(random);

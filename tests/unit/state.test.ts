@@ -87,8 +87,12 @@ describe('catalog and explicit practice selection', () => {
     expect(setCaseStatus(selected, 5, 'new').cases[5].selected).toBe(true);
     expect(original.cases[5].status).toBe('new');
   });
-  it('populates only OLL/PLL and keeps the original nine-case starting selection', () => {
-    expect(algorithmSets.map((set) => set.id)).toEqual(['333-cfop-oll', '333-cfop-pll']);
+  it('includes F2L without changing the original nine-case starting selection', () => {
+    expect(algorithmSets.map((set) => set.id)).toEqual([
+      '333-cfop-f2l',
+      '333-cfop-oll',
+      '333-cfop-pll',
+    ]);
     const data = createDefaultData();
     expect(getPracticeIds(data.sets[oll.id], oll)).toEqual([21, 22, 23, 24, 25, 26, 27, 33, 45]);
     expect(getPracticeIds(data.sets[pll.id], pll)).toEqual([]);

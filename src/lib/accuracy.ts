@@ -282,11 +282,12 @@ function parseSession(value: unknown, set: AlgorithmSet): AccuracySession {
         text(saved.label) &&
         saved.style === value.setupOptions.style,
     );
+    const kind = set.trainerId === '333-f2l' ? 'f2l' : 'last-layer';
     requireValid(
       record(saved.diagram) &&
-        saved.diagram.kind === 'last-layer' &&
+        saved.diagram.kind === kind &&
         Array.isArray(saved.diagram.stickers) &&
-        saved.diagram.stickers.length === 21,
+        saved.diagram.stickers.length === (kind === 'f2l' ? 29 : 21),
     );
     const colors: StickerColor[] = ['white', 'yellow', 'green', 'red', 'blue', 'orange', 'muted'];
     requireValid(saved.diagram.stickers.every((color) => colors.includes(color as StickerColor)));
@@ -296,7 +297,7 @@ function parseSession(value: unknown, set: AlgorithmSet): AccuracySession {
       scramble: saved.scramble,
       solution: saved.solution,
       style: saved.style as SetupOptions['style'],
-      diagram: { kind: 'last-layer', stickers: [...saved.diagram.stickers] as StickerColor[] },
+      diagram: { kind, stickers: [...saved.diagram.stickers] as StickerColor[] },
     };
   }
   requireValid(!['attempt', 'recovery'].includes(String(value.phase)) || setup !== null);

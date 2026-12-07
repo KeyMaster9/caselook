@@ -6,7 +6,7 @@
 
 ## What it does
 
-- Tap the **puzzle icon at the top left** to open practice setup: **Puzzle → Method → Step**. **3×3** is selected by default. Choose **CFOP → OLL (57 cases) / PLL (21 cases)** for algorithm practice, or **Beginner’s method** for the seven-step path with animated cross, corner and middle-edge lessons. Setup opens in a centred modal on every screen, with space around all four sides, a scrollable body and always-visible close/Done controls. Configuration no longer occupies the practice screen. No empty future-puzzle placeholders.
+- Tap the **puzzle icon at the top left** to open practice setup: **Puzzle → Method → Step**. **3×3** is selected by default. Choose **CFOP → F2L (41 cases) / OLL (57 cases) / PLL (21 cases)** for algorithm practice, or **Beginner’s method** for the separate seven-step learning path. Setup opens in a centred modal on every screen, with space around all four sides, a scrollable body and always-visible close/Done controls.
 - Practice uses an open, unboxed canvas: independent mode pills and a compact timer toggle at the top, a large centred scramble with its colour/grip note immediately below, and a bottom dock for cube/algorithm hints and Again/Next (or accuracy results). Revealed hints sit above the dock. The dock stays clear of mobile navigation, including when content needs scrolling.
 - Neutral **Light / Dark** interface modes under **Settings → Appearance → App theme**, with **Use device setting** as the default. The saved choice applies before the app loads, including offline; device mode follows OS changes. Cube colours are separate—choosing a blue last layer never makes the interface blue.
 - **Settings → Cube colours** lets you choose white, yellow, blue, green, red or orange as the last layer. **Blue is the default**, including when loading older saves without this preference. All reference/practice/editor diagrams update, PLL side colours rotate as a physically valid whole scheme, and the holding instructions follow the selection. Colour preference is saved and included in backups.
@@ -30,7 +30,7 @@
 - Progress and preferences saved in localStorage; JSON backup export and validated import.
 - Installable PWA, including offline fonts and solver files. Production builds precache the entire app.
 
-The initial OLL practice set selects the seven cross cases (OLL 21–27) and the two T cases (33 and 45). The original learning notes for these cases are retained, but never control selection. PLL starts with no cases selected; add the cases you want to practise.
+The initial OLL practice set selects the seven cross cases (OLL 21–27) and the two T cases (33 and 45). The original learning notes for these cases are retained, but never control selection. F2L and PLL start with no cases selected; add the cases you want to practise.
 
 Existing browser saves and JSON backups preserve statuses, algorithms and the dismissed welcome message. Old saves without explicit selection migrate their former active Learning/Known pool (including the old filters) into selected cases once. After that, only the `selected` flag controls practice; obsolete status filters and learning-priority weighting are no longer used. The original `afterlook.v1` localStorage entry is left intact; current progress stays in `afterlook.v2`. Backups include selections for all populated sets and the selected training path. Importing an old OLL-only backup initialises PLL to its default unselected state.
 
@@ -59,7 +59,7 @@ The development server is intentionally not service-worker cached, so source cha
 
 ## Your practice loop
 
-1. Tap the top-left puzzle icon to choose **3×3 → CFOP → OLL or PLL**. Use **Choose cases** in that sheet, or the Cases navigation tab. In **Case library**, **Add to case set** and **Remove from case set** choose exactly the cases you want. Group and “all shown” actions follow the current filters. Track progress independently with **Start learning** and **Mark as learnt**.
+1. Tap the top-left puzzle icon to choose **3×3 → CFOP → F2L, OLL or PLL**. Use **Choose cases** in that modal, or the Cases navigation tab. In **Case library**, **Add to case set** and **Remove from case set** choose exactly the cases you want. Group and “all shown” actions follow the current filters. Track progress independently with **Start learning** and **Mark as learnt**.
 2. Open **Practice**. It draws only from your saved selection, including learned cases. Open a case card if you want to change its preferred algorithm or optional learning status.
 3. Follow the displayed holding instructions. By default, use **blue on top, white in front, green cross underneath** (standard scheme: red right, orange left). Change the last-layer colour in Settings if you use a different cross. **PLL starts from a fully solved cube.** OLL can start solved, or with F2L solved and the last layer already oriented.
 4. Apply the scramble. Recognise the case, then perform your algorithm.
@@ -71,6 +71,15 @@ If a physical execution goes wrong, solve/reset the cube before applying another
 Apply the scramble before starting the timer; stop after completing the case. The timer does not automatically advance the case. Next/Again are disabled while timing. The first tap anywhere only stops the timer; controls work normally on the next tap. Escape cancels an unfinished attempt without recording a time. Leaving the practice page cancels unfinished timing and restores the normal interface.
 
 Desktop shortcuts: **Space** = hold/release to start, press to stop (when timing is enabled); **N** = next case, **C** = show/hide cube, **Enter** = show/hide algorithm, **R** = repeat. During solve focus, Space/Enter stop, Escape cancels, and case/hint shortcuts are ignored. With Timer off, **Space** = next case. In the library, **/** focuses search. These do not intercept typing or dialogs.
+
+## CFOP F2L
+
+- Practise all **41 standard front-right pair cases**. The cross and other three pairs stay solved at the start. A 3D corner view colours the target pair and visible solved stickers, outlines the active slot, and greys unrelated last-layer stickers. Advanced cases with a piece trapped in another slot are not included.
+- Open any F2L case to choose from **ten algorithms**, including the suggested default, or enter your own. All ten solve the same starting pose. The defaults use short, practical sequences and take [SpeedCubeDB](https://www.speedcubedb.com/a/3x3/F2L) community votes into account. See [third-party notices](THIRD_PARTY_NOTICES.md) for details.
+- Start the scramble from solved or with the bottom two layers solved. **Quick** inverts your preferred algorithm; **random-state** varies the last layer and generates a setup locally. The answer includes U alignment and any return to the setup grip. Finish the pair and return to that grip before applying the next scramble; you don't need to solve the last layer between attempts.
+- F2L choices, selection, accuracy sessions and timings are saved separately from OLL, PLL and the Beginner’s method. The pack and scrambles work offline.
+
+Every OLL and PLL case also has verified alternatives in its case editor. Existing defaults and saved preferences stay unchanged. If you pick an alternative that uses a different starting angle, practice prepares that angle for you.
 
 ## Beginner’s method and animated cube lessons
 
@@ -84,7 +93,7 @@ Choose **3×3 → Beginner’s method** in practice setup. This separate layer-b
 6. Position last-layer corners
 7. Twist last-layer corners
 
-The **first-layer cross**, **first-layer corners** and **middle-layer edges** have interactive teaching lessons. The other four steps currently show their starting point, goal and checks; their guided lessons are not built yet. Use **Next step / Previous step** or the **Learning path / Steps** overview to browse. Browsing saves your place, not completion or mastery.
+All seven beginner steps have interactive teaching lessons. Use **Next step / Previous step** or the **Learning path / Steps** overview to browse. Browsing saves your place, not completion or mastery.
 
 The chosen beginner step and method are saved locally and included in backups. Existing saves continue opening their current CFOP set. Switching back to CFOP restores the last OLL/PLL set without changing selections, algorithms, accuracy sessions, execution histories or timing preferences. Beginner steps are not fake algorithm packs and do not generate CFOP scrambles or expose a timer.
 
@@ -160,7 +169,7 @@ This folder is a standalone project. Upload **the contents of this folder** as t
 3. Run **Build and deploy to GitHub Pages** from the Actions tab if the initial run happened before Pages was enabled.
 4. Open the URL shown by the deploy job. Subsequent pushes to `main` rebuild and deploy it.
 
-The included workflow runs the unit tests and all 78-case cube checks before publishing `dist`. All asset, manifest and service-worker URLs are relative, so normal `https://your-name.github.io/repository-name/` project URLs are supported without editing a base path. Hash navigation avoids refresh/404 issues.
+The included workflow runs the unit tests and all 119-case cube checks before publishing `dist`. All asset, manifest and service-worker URLs are relative, so normal `https://your-name.github.io/repository-name/` project URLs are supported without editing a base path. Hash navigation avoids refresh/404 issues.
 
 Repository: [KeyMaster9/caselook](https://github.com/KeyMaster9/caselook). The `main` branch deploys to [GitHub Pages](https://keymaster9.github.io/caselook/) using the included workflow once Pages is enabled with GitHub Actions as its source.
 
@@ -191,7 +200,7 @@ npm run format:check
 
 Browser tests use system Google Chrome at `/usr/bin/google-chrome` when available, or Playwright's Chromium. On another machine, run `npx playwright install chromium` first. `CHROME_PATH` can override the executable path.
 
-Checks cover all 78 algorithms, 57 unique OLL and 21 unique PLL patterns, diagram consistency, F2L preservation, every AUF, preferred-algorithm validation, random-state scrambles and continuous practice. Browser tests exercise mobile layout, worker solving, isolated progress, legacy migration, custom algorithms, backups, timers, recognition mode and fresh offline reloads.
+Checks cover every bundled algorithm, distinct cases, diagram consistency, preservation of solved pieces, AUF, preferred-algorithm validation, random-state scrambles and continuous practice. Browser tests exercise mobile layout, worker solving, isolated progress, legacy migration, custom algorithms, backups, timers, recognition mode and fresh offline reloads.
 
 ## Implementation
 

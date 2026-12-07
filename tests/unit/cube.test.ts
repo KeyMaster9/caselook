@@ -1,13 +1,14 @@
 import type { KPattern } from 'cubing/kpuzzle';
 import { puzzles } from 'cubing/puzzles';
 import { describe, expect, it } from 'vitest';
-import { algorithmSets, getAlgorithmSet, findCase } from '../../src/training/catalog';
+import { getAlgorithmSet, findCase } from '../../src/training/catalog';
 import { getTrainer } from '../../src/training/engines';
 import { getCaseDiagram } from '../../src/training/diagrams';
 import { hasSolvedF2L, patternMask, patternColors, pllSignature } from '../../src/lib/cube';
 
 const oll = getAlgorithmSet('333-cfop-oll');
 const pll = getAlgorithmSet('333-cfop-pll');
+const algorithmSets = [oll, pll];
 const isSolved = (pattern: KPattern) =>
   pattern.experimentalIsSolved({ ignorePuzzleOrientation: true, ignoreCenterOrientation: true });
 

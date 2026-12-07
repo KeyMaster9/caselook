@@ -8,12 +8,14 @@ export default function PracticeScramble({
   error,
   copied,
   onCopy,
+  f2l = false,
 }: {
   scramble: string | undefined;
   busy: boolean;
   error?: string | null;
   copied: boolean;
   onCopy(): void;
+  f2l?: boolean;
 }) {
   const orientation = useCubeColors();
   return (
@@ -43,6 +45,11 @@ export default function PracticeScramble({
           />
           {colorName(orientation.up)} on top <span className="separator-dot">·</span>{' '}
           {colorName(orientation.front)} in front
+          {f2l && (
+            <>
+              <span className="separator-dot"> · </span>Front-right pair
+            </>
+          )}
         </div>
         <button
           className="icon-button scramble-copy"

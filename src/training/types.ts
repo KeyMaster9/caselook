@@ -6,12 +6,18 @@ export interface AlgorithmCase {
   group: string;
   name: string;
   algorithm: string;
+  variants?: readonly AlgorithmVariant[];
+}
+
+export interface AlgorithmVariant {
+  algorithm: string;
+  moves: number;
 }
 
 export type StickerColor = 'white' | 'yellow' | 'green' | 'red' | 'blue' | 'orange' | 'muted';
 
 export interface CaseDiagramData {
-  kind: 'last-layer';
+  kind: 'last-layer' | 'f2l';
   stickers: StickerColor[];
 }
 
@@ -21,7 +27,7 @@ export interface AlgorithmSet {
   methodId: string;
   name: string;
   description: string;
-  trainerId: '333-oll' | '333-pll';
+  trainerId: '333-f2l' | '333-oll' | '333-pll';
   cases: AlgorithmCase[];
   groups: string[];
   starterKnownIds: number[];

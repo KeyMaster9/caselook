@@ -1603,6 +1603,52 @@ kbd {
   width: 30px;
   height: 30px;
 }
+.algorithm-variants {
+  margin: 16px 0;
+}
+.algorithm-variants > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.algorithm-variant-list {
+  display: grid;
+  gap: 6px;
+}
+.algorithm-variant {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-raised);
+}
+.algorithm-variant[aria-pressed='true'] {
+  border-color: var(--text);
+}
+.algorithm-variant code {
+  white-space: normal;
+}
+.algorithm-variant span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.diagram-f2l-body {
+  fill: var(--surface);
+  stroke: var(--sticker-edge);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.diagram-f2l-slot {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .editor-preview {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createDefaultData } from '../../src/lib/state';
+import { getAlgorithmSet } from '../../src/training/catalog';
 
 /**
  * These suites exercise someone who has already been set up. The first-run question that a brand
@@ -423,7 +424,9 @@ test('all three screens fit narrow phones, tablets and desktops', async ({ page 
   }
 });
 
-test('training path defaults to 3×3 CFOP OLL/PLL and keeps progress separate', async ({ page }) => {
+test('training path defaults to 3×3 CFOP OLL and keeps F2L/OLL/PLL progress separate', async ({
+  page,
+}) => {
   await page.goto('/#cases');
   await page.getByRole('button', { name: 'Configure puzzle and practice', exact: true }).click();
   await expect(page.getByLabel('Puzzle', { exact: true }).locator('option')).toHaveText(['3×3']);
@@ -432,6 +435,7 @@ test('training path defaults to 3×3 CFOP OLL/PLL and keeps progress separate', 
     'Beginner’s method',
   ]);
   await expect(page.getByLabel('Algorithm set', { exact: true }).locator('option')).toHaveText([
+    'F2L · 41 cases',
     'OLL · 57 cases',
     'PLL · 21 cases',
   ]);
@@ -495,6 +499,43 @@ test('PLL drills reveal coloured diagrams and work offline without leaking the a
   await page.getByRole('button', { name: 'Show algorithm', exact: true }).click();
   await expect(page.locator('.current-case-number')).toHaveText(/PLL\s+T/);
 });
+
+for (const [setId, code] of [
+  ['333-cfop-oll', '45'],
+  ['333-cfop-pll', 'T'],
+]) {
+  const set = getAlgorithmSet(setId);
+  const definition = set.cases.find((entry) => entry.code === code)!;
+  test(`${set.name} alternatives are selectable and become the saved practice algorithm`, async ({
+    page,
+  }) => {
+    await page.goto('/#cases');
+    if (set.name === 'PLL') await changeSet(page, setId);
+    const open = page.getByRole('button', {
+      name: `Open ${definition.label}: ${definition.name}`,
+      exact: true,
+    });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: definition.label, exact: true });
+    const choices = dialog
+      .getByRole('group', { name: `${set.name} algorithm choices` })
+      .getByRole('button');
+    const preferred = definition.variants![1].algorithm;
+    await expect(choices).toHaveCount(definition.variants!.length);
+    await expect(choices.first()).toContainText('Default');
+    await expect(dialog.getByLabel('Preferred algorithm')).toHaveValue(definition.algorithm);
+    await choices.nth(1).click();
+    await dialog.getByRole('button', { name: 'Save case', exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await page.reload();
+    await open.click();
+    await expect(choices.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByLabel('Preferred algorithm')).toHaveValue(preferred);
+    await dialog.getByRole('button', { name: 'Practise current algorithm', exact: true }).click();
+    await page.getByRole('button', { name: 'Show algorithm', exact: true }).click();
+    await expect(page.getByTestId('algorithm-answer')).toContainText(preferred);
+  });
+}
 
 test('migrates the existing OLL browser save without deleting it', async ({ page }) => {
   const defaults = createDefaultData();

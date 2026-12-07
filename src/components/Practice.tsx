@@ -188,6 +188,7 @@ export default function Practice({
       )}
       <section className="practice-stage" aria-label={`${set.name} practice`} aria-busy={busy}>
         <PracticeScramble
+          f2l={set.trainerId === '333-f2l'}
           scramble={setup?.scramble}
           busy={busy}
           error={error}
@@ -261,12 +262,28 @@ export default function Practice({
                 <section className="practice-cube" id={cubeId} aria-label="Cube orientation">
                   <CaseDiagram
                     diagram={setup.diagram}
-                    label="Current case in the scramble’s actual orientation; front at the bottom"
+                    label={
+                      setup.diagram.kind === 'f2l'
+                        ? 'Current case in the scramble’s actual orientation'
+                        : 'Current case in the scramble’s actual orientation; front at the bottom'
+                    }
                   />
                   <span className="diagram-caption">
-                    TOP VIEW <span>↓ FRONT</span>
+                    {setup.diagram.kind === 'f2l' ? (
+                      <>
+                        CORNER VIEW <span>FRONT-RIGHT SLOT</span>
+                      </>
+                    ) : (
+                      <>
+                        TOP VIEW <span>↓ FRONT</span>
+                      </>
+                    )}
                   </span>
-                  <p>Use this grip to recognise the case.</p>
+                  <p>
+                    {setup.diagram.kind === 'f2l'
+                      ? 'The outlined slot is front-right.'
+                      : 'Use this grip to recognise the case.'}
+                  </p>
                 </section>
               )}
               {revealed && setup && (

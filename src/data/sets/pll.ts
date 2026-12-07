@@ -1,4 +1,5 @@
 import type { AlgorithmCase } from '../../training/types.ts';
+import { pllChoices, withDefault } from './lastLayerChoices.ts';
 
 // Adapted from SpacedCube's MIT-licensed cases-pll.js; see THIRD_PARTY_NOTICES.md.
 const definitions: Array<[string, string, string]> = [
@@ -57,4 +58,5 @@ export const cases: AlgorithmCase[] = definitions.map(([code, group, algorithm])
   name: `${code} perm`,
   group,
   algorithm,
+  variants: withDefault(algorithm, pllChoices[code]),
 }));

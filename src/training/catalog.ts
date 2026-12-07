@@ -1,5 +1,6 @@
 import { cases as ollCases, groups as ollGroups, starterKnownIds } from '../data/sets/oll.ts';
 import { cases as pllCases } from '../data/sets/pll.ts';
+import { cases as f2lCases, groups as f2lGroups } from '../data/sets/f2l.ts';
 import type { AlgorithmCase, AlgorithmSet, PuzzleDefinition } from './types.ts';
 
 export const puzzles: PuzzleDefinition[] = [
@@ -18,6 +19,23 @@ export const puzzles: PuzzleDefinition[] = [
 ];
 
 export const algorithmSets: AlgorithmSet[] = [
+  {
+    id: '333-cfop-f2l',
+    puzzleId: '333',
+    methodId: 'cfop',
+    name: 'F2L',
+    description:
+      'Pair an edge and corner in the front-right slot. Explore ten verified algorithms for each standard case.',
+    trainerId: '333-f2l',
+    cases: f2lCases,
+    groups: f2lGroups,
+    starterKnownIds: [],
+    welcome:
+      'Choose cases to drill, then open a case to pick an algorithm. F2L practice leaves the cross and the other three pairs solved.',
+    setupHint: 'Start solved, or with both bottom layers solved',
+    continuationHint:
+      'Finish the front-right pair and return to the setup grip. You can apply the next scramble without solving the last layer.',
+  },
   {
     id: '333-cfop-oll',
     puzzleId: '333',
