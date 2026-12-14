@@ -1,7 +1,9 @@
 import type { KPattern } from 'cubing/kpuzzle';
-import { ftoFrame, ftoProjection, type FtoGeometry } from '../lib/fto';
+import { ftoFrame, ftoProjection, type FtoGeometry, type FtoStickerFilter } from '../lib/fto';
 
 type ShapeImage = { name: string; id: string; pattern: KPattern };
+type ParityImage = ShapeImage & { highlight: FtoStickerFilter; showColour: FtoStickerFilter };
+export type FtoGallerySelection = { kind: 'shape' | 'parity'; index: number };
 
 export const ftoShapeNumber = (index: number) => String(index + 1).padStart(2, '0');
 
@@ -9,18 +11,26 @@ export default function FtoShapeGallery({
   geometry,
   reference,
   shapes,
+  parity,
   parkedGrey,
+  fullColours,
+  showColour,
   lastSelected,
   onGripChange,
+  onColourChange,
   onSelect,
 }: {
   geometry: FtoGeometry;
   reference: KPattern;
   shapes: readonly ShapeImage[];
+  parity: readonly ParityImage[];
   parkedGrey: boolean;
-  lastSelected: number | null;
+  fullColours: boolean;
+  showColour: FtoStickerFilter;
+  lastSelected: FtoGallerySelection | null;
   onGripChange(parkedGrey: boolean): void;
-  onSelect(index: number): void;
+  onColourChange(fullColours: boolean): void;
+  onSelect(selection: FtoGallerySelection): void;
 }) {
   const parked = parkedGrey ? 'grey' : 'green';
   const top = parkedGrey ? 'green' : 'orange';
@@ -51,26 +61,94 @@ export default function FtoShapeGallery({
           </figure>
         </div>
       </section>
+      <details className="fto-centre-parity" open={lastSelected?.kind === 'parity' || undefined}>
+        <summary>Parity · centres solid, edge pairs swapped</summary>
+        <p>
+          For both fixes, hold <b>orange U, grey F, green BR, white BL</b> and <b>yellow R</b>,
+          regardless of the gallery grip. If orange/yellow isn’t on the R side of orange yet, turn
+          the solid orange centre with U or U′ to line it up first.
+        </p>
+        <ul className="fto-parity-grid">
+          {parity.map(({ id, name, pattern, highlight, showColour: parityColours }, index) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="button button--subtle fto-parity-case"
+                data-fto-case={`parity-${index}`}
+                onClick={() => onSelect({ kind: 'parity', index })}
+              >
+                <span className="fto-parity-views" aria-hidden="true">
+                  <span>
+                    <ShapeDiagram
+                      geometry={geometry}
+                      pattern={pattern}
+                      highlight={highlight}
+                      showColour={fullColours ? undefined : parityColours}
+                    />
+                    Front
+                  </span>
+                  <span>
+                    <ShapeDiagram
+                      geometry={geometry}
+                      pattern={pattern}
+                      highlight={highlight}
+                      showColour={fullColours ? undefined : parityColours}
+                      rear
+                    />
+                    Rear
+                  </span>
+                </span>
+                <strong>{name}</strong>
+                <span>
+                  {index === 0
+                    ? 'Second swap: grey/blue ↔ grey/red'
+                    : 'Second swap: green/purple ↔ green/red'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <strong>Only one orange edge looks wrong?</strong> Check all three orange edges, including
+          orange/yellow. A lone exchange isn’t possible from normal turns. If orange’s blue and
+          purple edges are swapped but grey matches, check green and white before using an
+          algorithm. Only use a fix if the second swap matches its diagram.
+        </p>
+      </details>
       <section className="fto-shape-gallery" aria-labelledby="fto-shapes-heading">
         <h2 id="fto-shapes-heading">Match one of the {shapes.length} shapes</h2>
         <p>
-          Compare the <b>U</b> and <b>F</b> hexagons (ignore the tips), then check the edge colours
-          on the sides. Tap a match to open its animation.
+          Match the <b>U</b> and <b>F</b> shapes. Yellow shows the alignment; other side colours can
+          wait until both centres are solid. Tap a match to open its animation.
         </p>
+        <label className="fto-colour-toggle">
+          <input
+            type="checkbox"
+            checked={fullColours}
+            onChange={(event) => onColourChange(event.target.checked)}
+          />{' '}
+          Full colours
+        </label>
         <ul className="fto-shape-grid">
           {shapes.map(({ id, name, pattern }, index) => (
             <li key={id}>
               <button
                 type="button"
                 className="button button--subtle fto-shape"
-                data-shape-index={index}
-                onClick={() => onSelect(index)}
+                data-fto-case={`shape-${index}`}
+                onClick={() => onSelect({ kind: 'shape', index })}
               >
                 <span className="fto-shape-number">
                   Case {ftoShapeNumber(index)}
-                  {lastSelected === index && ' · last viewed'}
+                  {lastSelected?.kind === 'shape' &&
+                    lastSelected.index === index &&
+                    ' · last viewed'}
                 </span>
-                <ShapeDiagram geometry={geometry} pattern={pattern} />
+                <ShapeDiagram
+                  geometry={geometry}
+                  pattern={pattern}
+                  showColour={fullColours ? undefined : showColour}
+                />
                 <span>{name}</span>
               </button>
             </li>
@@ -86,11 +164,15 @@ function ShapeDiagram({
   pattern,
   rear = false,
   labels = false,
+  showColour,
+  highlight,
 }: {
   geometry: FtoGeometry;
   pattern: KPattern;
   rear?: boolean;
   labels?: boolean;
+  showColour?: FtoStickerFilter;
+  highlight?: FtoStickerFilter;
 }) {
   const { xy, depth } = ftoProjection(rear);
   const frame = ftoFrame(geometry, pattern).filter(({ normal }) => depth(normal) > 0);
@@ -106,6 +188,8 @@ function ShapeDiagram({
           className="fto-sticker"
           key={`${slot.orbit}-${slot.ord}-${slot.ori}`}
           data-face={slot.faceName}
+          data-muted={showColour && !showColour(slot, source) ? 'true' : undefined}
+          data-target={highlight?.(slot, source) ? 'true' : undefined}
           fill={source.color}
           points={points.map((p) => xy(p).join(',')).join(' ')}
         />

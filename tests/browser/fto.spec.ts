@@ -94,6 +94,16 @@ test('FTO shows all fifteen shapes in both illustrated grips on a phone', async 
   const cards = grid.getByRole('button');
   await expect(cards).toHaveCount(15);
   await expect(cards.locator('svg polygon')).toHaveCount(15 * 36);
+  expect(
+    await cards
+      .locator('polygon:not([data-muted])')
+      .evaluateAll((nodes) =>
+        Array.from(new Set(nodes.map((node) => node.getAttribute('fill')))).sort(),
+      ),
+  ).toEqual(['#888888', '#f4f400', '#ff8000']);
+  await page.getByLabel('Full colours').check();
+  await expect(cards.locator('polygon[data-muted]')).toHaveCount(0);
+  await page.getByLabel('Full colours').uncheck();
   const shape = (index: number) => cards.nth(index);
   const firstFill = await shape(0).locator('polygon[data-face="F"]').first().getAttribute('fill');
   await page.getByLabel('Which centre is parked on BR?').selectOption('grey');
@@ -113,15 +123,41 @@ test('FTO shows all fifteen shapes in both illustrated grips on a phone', async 
       .evaluateAll((nodes) =>
         nodes.map((node) => `${node.getAttribute('points')}/${node.getAttribute('fill')}`).sort(),
       );
-  const preview = await stickers('[data-shape-index="4"] polygon');
+  const preview = await stickers('[data-fto-case="shape-4"] polygon');
   await caseButton.click();
   await expect(page.getByRole('heading', { name: 'Case 05 · Wide insert with U′' })).toBeFocused();
   expect(await stickers('.fto-viewer polygon')).toEqual(preview);
+  expect(await page.locator('.fto-viewer polygon[data-muted]').count()).toBeGreaterThan(0);
   await expect(page.getByText(/grey on BR, green on U, orange on F/)).toBeVisible();
   await expect(page.locator('[aria-label="Solution algorithm"]')).toContainText("r R' U' R r'");
   await page.getByRole('button', { name: 'Back to all shapes' }).click();
   await expect(caseButton).toBeFocused();
   await expect(page.getByLabel('Which centre is parked on BR?')).toHaveValue('grey');
+});
+
+test('FTO centre shapes offer verified parity demos in a fixed grip', async ({ page }) => {
+  await page.goto('/');
+  await enterFto(page, 'shapes');
+  await page.getByLabel('Which centre is parked on BR?').selectOption('grey');
+  await page.getByText('Parity · centres solid, edge pairs swapped', { exact: true }).click();
+  await expect(page.getByText('Only one orange edge looks wrong?')).toBeVisible();
+  const orange = page.getByRole('button', { name: /Orange swapped, grey correct/ });
+  const both = page.getByRole('button', { name: /Orange and grey both swapped/ });
+  await expect(orange.locator('polygon[data-target]')).toHaveCount(4);
+  await expect(both.locator('polygon[data-target]')).toHaveCount(4);
+  await orange.click();
+  await expect(
+    page.getByRole('heading', { name: 'Parity · Orange swapped, grey correct' }),
+  ).toBeFocused();
+  await expect(page.getByText(/White on BL, green on BR, orange on U, grey on F/)).toBeVisible();
+  await expect(page.locator('[aria-label="Solution algorithm"]')).toContainText("r' R U' R' U");
+  await page.getByRole('button', { name: 'Rear', exact: true }).click();
+  await expect(page.locator('.fto-viewer polygon[data-target]')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Animate setup from solved' }).click();
+  await expect(page.locator('[aria-label="Setup moves"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to parity cases' }).click();
+  await expect(orange).toBeFocused();
+  await expect(both).toBeVisible();
 });
 
 test('FTO late-stage cases have independent setups and playable solutions', async ({ page }) => {

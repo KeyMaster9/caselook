@@ -8,7 +8,7 @@ import {
 } from '../../src/lib/fto';
 import { createDefaultData, parseData } from '../../src/lib/state';
 import { ftoFaces, ftoScrambleMoves, type FtoMove } from '../../src/training/fto';
-import { ftoCases } from '../../src/training/ftoCases';
+import { ftoCases, ftoCenterParityCases } from '../../src/training/ftoCases';
 
 test('FTO layer animations land on the cubing.js simulation, including orientation', async () => {
   const model = await getFtoGeometry();
@@ -82,6 +82,39 @@ test('the centre lessons preserve white, green and both completed white triples 
     expect(initial.applyAlg(solve.join(' ')).isIdentical(solved)).toBe(true);
   }
   expect(shapes.size).toBe(1 + ftoCases.shapes.length);
+});
+
+test('the orange swap demos exchange the stated second pair and preserve the white block', async () => {
+  const model = await getFtoGeometry();
+  const solved = ftoGripPattern(model, 'centers');
+  const ref = ftoFrame(model, solved);
+  for (const [index, item] of ftoCenterParityCases.entries()) {
+    const { prepare, solve } = ftoCaseMoves(item);
+    const start = solved.applyAlg(prepare.join(' '));
+    const different = ftoFrame(model, start).filter(
+      ({ source }, i) => source.faceName !== ref[i].source.faceName,
+    );
+    const edges = different.filter(({ slot }) => slot.orbit === 'EDGES');
+    expect(edges.map(({ slot }) => `${slot.faceName}/${slot.ord}`).sort()).toEqual(
+      index === 0 ? ['B/8', 'D/1', 'L/10', 'L/11'] : ['B/2', 'B/8', 'D/5', 'L/11'],
+    );
+    const orbit = start.patternData.EDGES;
+    const original = solved.patternData.EDGES;
+    const second = index === 0 ? [1, 10] : [2, 5];
+    for (const [a, b] of [[8, 11], second]) {
+      expect(orbit.pieces[a]).toBe(original.pieces[b]);
+      expect(orbit.pieces[b]).toBe(original.pieces[a]);
+    }
+    expect(
+      different.filter(
+        ({ slot }) =>
+          (slot.orbit !== 'C4RNER' && ['BL', 'BR', 'U', 'F'].includes(slot.faceName)) ||
+          (slot.orbit === 'C4RNER' && [0, 4].includes(slot.ord)) ||
+          (slot.orbit === 'CENTERS' && [8, 9, 13, 17].includes(slot.ord)),
+      ),
+    ).toEqual([]);
+    expect(start.applyAlg(solve.join(' ')).isIdentical(solved)).toBe(true);
+  }
 });
 
 test('building, inserting, pairing and placing play as a continuous worked example', async () => {

@@ -71,6 +71,7 @@ export function ftoStickerSource(
 }
 
 export type FtoSticker = FtoGeometry['stickers'][number];
+export type FtoStickerFilter = (slot: FtoSticker, source: FtoSticker) => boolean;
 
 export function ftoGripPattern(geometry: FtoGeometry, grip: FtoGrip) {
   return geometry.puzzle.defaultPattern().applyAlg(ftoGrips[grip].rotation);
@@ -87,6 +88,45 @@ export function ftoCaseMoves(item: FtoCase) {
 }
 
 export const ftoMoveFace = (move: FtoMove) => move.replace("'", '').toUpperCase() as FtoFace;
+
+export function ftoShapeStickerFilter(
+  geometry: FtoGeometry,
+  reference: KPattern,
+): FtoStickerFilter {
+  const target = (face: FtoFace) =>
+    ftoStickerSource(
+      geometry,
+      reference,
+      geometry.stickers.find((s) => s.faceName === face)!,
+    ).faceName;
+  const workColours = new Set([target('U'), target('F')]);
+  const yellow = target('R');
+  return (_slot, source) =>
+    (source.orbit !== 'C4RNER' && workColours.has(source.faceName)) ||
+    (source.orbit === 'EDGES' && source.faceName === yellow);
+}
+
+export function ftoParityStickerFilter(
+  geometry: FtoGeometry,
+  reference: KPattern,
+  start: KPattern,
+): FtoStickerFilter {
+  const edges = new Set(
+    ftoFrame(geometry, start).flatMap(({ slot, source }) =>
+      slot.orbit === 'EDGES' &&
+      ftoStickerSource(geometry, reference, slot).faceName !== source.faceName
+        ? [source.ord]
+        : [],
+    ),
+  );
+  const yellow = ftoStickerSource(
+    geometry,
+    reference,
+    geometry.stickers.find((s) => s.faceName === 'R')!,
+  ).faceName;
+  return (_slot, source) =>
+    source.orbit === 'EDGES' && (edges.has(source.ord) || source.faceName === yellow);
+}
 
 export function ftoCaseHighlights(geometry: FtoGeometry, reference: KPattern, step: FtoCaseStep) {
   const sources = (orbit: string, positions: number[]) =>
@@ -111,7 +151,6 @@ export function ftoCaseHighlights(geometry: FtoGeometry, reference: KPattern, st
       case 'parity':
         return (
           slot.orbit === 'EDGES' &&
-          edges.has(slot.ord) &&
           ftoStickerSource(geometry, reference, slot).faceName !== source.faceName
         );
       case 'shapes':

@@ -6,7 +6,7 @@ import {
   ftoMoveFace,
   ftoProjection,
   type FtoGeometry,
-  type FtoSticker,
+  type FtoStickerFilter,
 } from '../lib/fto';
 import type { FtoFace, FtoMove } from '../training/fto';
 
@@ -23,6 +23,8 @@ export function FtoViewer({
   scramble,
   reference,
   highlight,
+  showColour,
+  initialView = scramble ? 'front' : 'auto',
   checkpoint,
 }: {
   geometry: FtoGeometry;
@@ -32,12 +34,14 @@ export function FtoViewer({
   notation?: boolean;
   scramble?: boolean;
   reference?: KPattern;
-  highlight?: (slot: FtoSticker, source: FtoSticker) => boolean;
+  highlight?: FtoStickerFilter;
+  showColour?: FtoStickerFilter;
+  initialView?: 'auto' | 'front' | 'rear';
   checkpoint?: string;
 }) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [view, setView] = useState<'auto' | 'front' | 'rear'>(scramble ? 'front' : 'auto');
+  const [view, setView] = useState(initialView);
   const stripRef = useRef<HTMLDivElement>(null);
   const step = Math.min(moves.length, Math.floor(position));
   const move = moves[step];
@@ -142,6 +146,7 @@ export function FtoViewer({
             className="fto-sticker"
             data-face={slot.faceName}
             data-target={highlight?.(slot, source) ? 'true' : undefined}
+            data-muted={showColour && !showColour(slot, source) ? 'true' : undefined}
             fill={source.color}
           />
         ))}

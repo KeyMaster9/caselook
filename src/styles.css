@@ -6006,6 +6006,9 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   stroke-width: 2.1;
   paint-order: stroke fill;
 }
+.fto-sticker[data-muted] {
+  fill: var(--sticker-inactive);
+}
 .fto-grip,
 .fto-checkpoint {
   border-inline-start: 2px solid var(--muted);
@@ -6031,9 +6034,59 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   background: var(--surface-raised);
 }
 .fto-grip-card p,
+.fto-centre-parity p,
 .fto-shape-gallery p {
   font-size: 14px;
   margin-block: 8px;
+}
+.fto-centre-parity {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+.fto-centre-parity summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.fto-parity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.fto-parity-case {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: start;
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+}
+.fto-parity-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 230px);
+  color: var(--muted);
+  font-size: 11px;
+}
+.fto-parity-views svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.fto-colour-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  cursor: pointer;
 }
 .fto-grip-images {
   display: grid;

@@ -33,6 +33,24 @@ export const colorOrderFix: FtoCase = {
     'Check both solid hexagons again. Yellow still points to R, and the blue, red and purple side stickers now match. White, green and the first two white triples are restored.',
 };
 
+export const ftoCenterParityCases = [
+  {
+    ...colorOrderFix,
+    name: 'Orange and grey both swapped',
+    recognition:
+      'Orange/blue and orange/purple are in each other’s slots, and grey/blue and grey/red are also exchanged. Check the front and rear views. The yellow edges on R and the green edge order are already right.',
+  },
+  {
+    id: 'orange-green-swap',
+    name: 'Orange swapped, grey correct',
+    algorithm: `r' ${colorOrderFix.algorithm} r`,
+    recognition:
+      'The orange/blue and orange/purple edges are exchanged, but both grey side colours match. Check behind: this example only matches if green/purple and green/red are also exchanged. The opening r′ sets up the same double swap; the final r undoes that setup.',
+    checkpoint:
+      'The orange and green edge pairs now match their side colours. Grey, yellow alignment and the first two white triples are restored.',
+  },
+] satisfies FtoCase[];
+
 // The opening pair of moves in the wide cases moves only the R middle slice.
 // Each worked shape is the inverse of its own algorithm in the illustrated grip.
 const shapes: readonly [string, string, string][] = [

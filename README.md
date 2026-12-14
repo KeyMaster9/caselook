@@ -78,6 +78,8 @@ Choose **Practice setup → Puzzle → FTO**. The path starts after the white ce
 
 Switch to **yellow U, white D** for the final white triple, yellow pair formation, the five paired corner cases, and the three final triangle cases (apparent swap and both three-cycle directions). Each case has a separate animation for setup from solved and for its solution. Front and rear are views, not rotations to execute. Lowercase `r` means a two-layer right turn; `R` and `U` turn only one layer.
 
+The centre shape gallery mutes unrelated stickers by default; **Full colours** restores them. Its **Parity** section illustrates the orange/blue ↔ orange/purple exchange with a second swap on grey or green. A single isolated edge-pair exchange cannot be reached by legal turns.
+
 **Scramble practice** generates a fresh FTO scramble locally using [cubing.js](https://js.cubing.net/cubing/scramble/). The lessons, animations and scrambler work offline once cached, and your FTO progress is backed up independently of 3×3. Case references include [wajimaji’s DianSheng-colour Bencisco guide](https://note.com/wajimaji/n/nc06ea912d878), [rumero’s L2C notes](https://note.com/rumero_n/n/n625c6f1fad8f), and [Yutong Liang’s illustrated guide](https://www.lyt0112.com/blog/fto-en). Diagrams and setups are generated locally from the move sequences.
 
 ## CFOP F2L
