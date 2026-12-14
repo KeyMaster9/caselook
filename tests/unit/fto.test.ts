@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest';
+import { Alg } from 'cubing/alg';
+import type { KPattern } from 'cubing/kpuzzle';
 import {
   ftoCaseMoves,
   ftoFrame,
@@ -9,6 +11,12 @@ import {
 import { createDefaultData, parseData } from '../../src/lib/state';
 import { ftoFaces, ftoScrambleMoves, type FtoMove } from '../../src/training/fto';
 import { ftoCases, ftoCenterParityCases } from '../../src/training/ftoCases';
+import {
+  findFtoCentreCase,
+  ftoCentreCases,
+  ftoCentreSlots,
+  ftoSolvedCentres,
+} from '../../src/training/ftoCentres';
 
 test('FTO layer animations land on the cubing.js simulation, including orientation', async () => {
   const model = await getFtoGeometry();
@@ -178,4 +186,37 @@ test('FTO progress roundtrips without replacing 3×3 progress and older saves st
   expect(ftoScrambleMoves(fto.scramble!)).toEqual(["B'", 'BL', 'D', "BR'"]);
   expect(ftoScrambleMoves('R2')).toBeNull();
   expect(ftoScrambleMoves('')).toBeNull();
+});
+
+test('the last-two-centre table covers every arrangement and never disturbs the parked centres', async () => {
+  const model = await getFtoGeometry();
+  const solved = ftoGripPattern(model, 'centers');
+  const homeFace = new Map(
+    model.stickers.filter((s) => s.orbit === 'CENTERS').map((s) => [s.ord, s.faceName]),
+  );
+  const colourAt = (pattern: KPattern, ord: number) =>
+    homeFace.get(pattern.patternData.CENTERS.pieces[ord])!;
+  const topColour = colourAt(solved, ftoCentreSlots[0].ord);
+  const arrangementOf = (pattern: KPattern) =>
+    ftoCentreSlots.map(({ ord }) => (colourAt(pattern, ord) === topColour ? 'U' : 'F')).join('');
+  const parked = [...homeFace.keys()].filter((ord) => ['BL', 'BR'].includes(homeFace.get(ord)!));
+
+  // Three of the six slots hold a top triangle: twenty arrangements, of which one is solved.
+  const every = [...Array(64).keys()]
+    .map((mask) => [...Array(6).keys()].map((bit) => (mask & (1 << bit) ? 'U' : 'F')).join(''))
+    .filter((arrangement) => [...arrangement].filter((c) => c === 'U').length === 3);
+  expect(every).toHaveLength(20);
+  expect(ftoCentreCases.map((item) => item.arrangement).sort()).toEqual(
+    every.filter((arrangement) => arrangement !== ftoSolvedCentres).sort(),
+  );
+  expect(findFtoCentreCase(ftoSolvedCentres)).toBeUndefined();
+
+  for (const item of ftoCentreCases) {
+    const start = solved.applyAlg(new Alg(item.algorithm).invert());
+    // The diagram the learner matches has to be the arrangement the case claims.
+    expect(arrangementOf(start)).toBe(item.arrangement);
+    expect(start.applyAlg(item.algorithm).isIdentical(solved)).toBe(true);
+    for (const ord of parked) expect(colourAt(start, ord)).toBe(colourAt(solved, ord));
+    expect(findFtoCentreCase(item.arrangement)).toBe(item);
+  }
 });

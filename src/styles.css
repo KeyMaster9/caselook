@@ -6035,9 +6035,50 @@ body[data-timer-focus='true'] .practice-stage .scramble {
 }
 .fto-grip-card p,
 .fto-centre-parity p,
+.fto-centre-picker p,
 .fto-shape-gallery p {
   font-size: 14px;
   margin-block: 8px;
+}
+.fto-centre-picker {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  text-align: center;
+}
+.fto-centre-picker h2 {
+  margin: 0;
+  font-size: clamp(18px, 4vw, 22px);
+}
+.fto-picker-board svg {
+  display: block;
+  width: min(100%, 250px);
+  margin: 0 auto;
+  overflow: visible;
+}
+/* The triangles are the control, so they have to look and behave like one. */
+.fto-sticker--pickable {
+  cursor: pointer;
+}
+.fto-sticker--pickable:hover {
+  stroke: white;
+  stroke-width: 2.4;
+  paint-order: stroke fill;
+}
+.fto-sticker--pickable:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  paint-order: stroke fill;
+}
+.fto-picker-result {
+  min-height: 92px;
+  margin-top: 4px;
+}
+.fto-picker-result .button {
+  margin-top: 4px;
 }
 .fto-centre-parity {
   margin-top: 12px;

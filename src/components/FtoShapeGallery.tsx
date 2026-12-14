@@ -1,5 +1,7 @@
 import type { KPattern } from 'cubing/kpuzzle';
-import { ftoFrame, ftoProjection, type FtoGeometry, type FtoStickerFilter } from '../lib/fto';
+import type { FtoGeometry, FtoStickerFilter } from '../lib/fto';
+import FtoCentrePicker from './FtoCentrePicker';
+import FtoDiagram from './FtoDiagram';
 
 type ShapeImage = { name: string; id: string; pattern: KPattern };
 type ParityImage = ShapeImage & { highlight: FtoStickerFilter; showColour: FtoStickerFilter };
@@ -52,15 +54,23 @@ export default function FtoShapeGallery({
         </p>
         <div className="fto-grip-images">
           <figure>
-            <ShapeDiagram geometry={geometry} pattern={reference} labels />
+            <FtoDiagram geometry={geometry} pattern={reference} labels />
             <figcaption>Front · match this grip</figcaption>
           </figure>
           <figure>
-            <ShapeDiagram geometry={geometry} pattern={reference} labels rear />
+            <FtoDiagram geometry={geometry} pattern={reference} labels rear />
             <figcaption>Rear · check BL and BR</figcaption>
           </figure>
         </div>
       </section>
+      <FtoCentrePicker
+        geometry={geometry}
+        reference={reference}
+        showColour={fullColours ? undefined : showColour}
+        topColour={top}
+        frontColour={front}
+        onOpenCase={(index) => onSelect({ kind: 'shape', index })}
+      />
       <details className="fto-centre-parity" open={lastSelected?.kind === 'parity' || undefined}>
         <summary>Parity · centres solid, edge pairs swapped</summary>
         <p>
@@ -79,7 +89,7 @@ export default function FtoShapeGallery({
               >
                 <span className="fto-parity-views" aria-hidden="true">
                   <span>
-                    <ShapeDiagram
+                    <FtoDiagram
                       geometry={geometry}
                       pattern={pattern}
                       highlight={highlight}
@@ -88,7 +98,7 @@ export default function FtoShapeGallery({
                     Front
                   </span>
                   <span>
-                    <ShapeDiagram
+                    <FtoDiagram
                       geometry={geometry}
                       pattern={pattern}
                       highlight={highlight}
@@ -116,10 +126,10 @@ export default function FtoShapeGallery({
         </p>
       </details>
       <section className="fto-shape-gallery" aria-labelledby="fto-shapes-heading">
-        <h2 id="fto-shapes-heading">Match one of the {shapes.length} shapes</h2>
+        <h2 id="fto-shapes-heading">Or browse all {shapes.length} cases</h2>
         <p>
-          Match the <b>U</b> and <b>F</b> shapes. Yellow shows the alignment; other side colours can
-          wait until both centres are solid. Tap a match to open its animation.
+          These are every arrangement the two centres can be in, shortest solution first. Yellow
+          shows the alignment; other side colours can wait until both centres are solid.
         </p>
         <label className="fto-colour-toggle">
           <input
@@ -144,7 +154,7 @@ export default function FtoShapeGallery({
                     lastSelected.index === index &&
                     ' · last viewed'}
                 </span>
-                <ShapeDiagram
+                <FtoDiagram
                   geometry={geometry}
                   pattern={pattern}
                   showColour={fullColours ? undefined : showColour}
@@ -156,60 +166,5 @@ export default function FtoShapeGallery({
         </ul>
       </section>
     </>
-  );
-}
-
-function ShapeDiagram({
-  geometry,
-  pattern,
-  rear = false,
-  labels = false,
-  showColour,
-  highlight,
-}: {
-  geometry: FtoGeometry;
-  pattern: KPattern;
-  rear?: boolean;
-  labels?: boolean;
-  showColour?: FtoStickerFilter;
-  highlight?: FtoStickerFilter;
-}) {
-  const { xy, depth } = ftoProjection(rear);
-  const frame = ftoFrame(geometry, pattern).filter(({ normal }) => depth(normal) > 0);
-  return (
-    <svg
-      viewBox="22 7 212 212"
-      aria-hidden={labels ? undefined : true}
-      role={labels ? 'img' : undefined}
-      aria-label={labels ? `${rear ? 'Rear' : 'Front'} view of the solved grip` : undefined}
-    >
-      {frame.map(({ slot, source, points }) => (
-        <polygon
-          className="fto-sticker"
-          key={`${slot.orbit}-${slot.ord}-${slot.ori}`}
-          data-face={slot.faceName}
-          data-muted={showColour && !showColour(slot, source) ? 'true' : undefined}
-          data-target={highlight?.(slot, source) ? 'true' : undefined}
-          fill={source.color}
-          points={points.map((p) => xy(p).join(',')).join(' ')}
-        />
-      ))}
-      {labels &&
-        geometry.faces
-          .filter(({ name }) => depth(geometry.axes[name]) > 0)
-          .map(({ name, points }) => {
-            const projected = points.map(xy);
-            const x = projected.reduce((sum, p) => sum + p[0], 0) / 3;
-            const y = projected.reduce((sum, p) => sum + p[1], 0) / 3;
-            return (
-              <g className="fto-face-label fto-grip-label" key={name}>
-                <circle cx={x} cy={y} r={17} />
-                <text x={x} y={y} textAnchor="middle" dominantBaseline="central">
-                  {name}
-                </text>
-              </g>
-            );
-          })}
-    </svg>
   );
 }

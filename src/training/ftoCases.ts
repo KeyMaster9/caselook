@@ -1,4 +1,5 @@
 import type { FtoStepId } from './fto.ts';
+import { ftoCentreCases } from './ftoCentres.ts';
 
 export const ftoGrips = {
   centers: {
@@ -21,6 +22,8 @@ export interface FtoCase {
   checkpoint: string;
   /** For pairing lessons, the real next case is the goal, not a fully solved puzzle. */
   goalAlgorithm?: string;
+  /** Last-two-centre cases only: which triangle sits in each of the six working slots. */
+  arrangement?: string;
 }
 
 export const colorOrderFix: FtoCase = {
@@ -51,82 +54,6 @@ export const ftoCenterParityCases = [
   },
 ] satisfies FtoCase[];
 
-// The opening pair of moves in the wide cases moves only the R middle slice.
-// Each worked shape is the inverse of its own algorithm in the illustrated grip.
-const shapes: readonly [string, string, string][] = [
-  [
-    'Insert with U',
-    "R U R'",
-    'Open the gap with R, bring the pieces across with U, then restore R.',
-  ],
-  [
-    'Insert with U′',
-    "R U' R'",
-    'Use the other direction of the same insertion. Match both faces before turning.',
-  ],
-  [
-    'False insertion',
-    "U R U' R' U' R U R'",
-    'An ordinary insert would split the group. Set it up with the first four turns, then insert.',
-  ],
-  [
-    'Wide insert with U',
-    "r R' U R r'",
-    'Open only the middle slice with r R′. Transfer the group with U, then close the slice.',
-  ],
-  [
-    'Wide insert with U′',
-    "r R' U' R r'",
-    'Same middle-slice opening, opposite transfer direction.',
-  ],
-  [
-    'Split group A',
-    "r R' U R U R' U' R r'",
-    'Open the middle slice, change the shape with R U R′, then insert and close.',
-  ],
-  ['Split group B', "r R' U' R U' R' U R r'", 'A related split shape with the U turns reversed.'],
-  [
-    'Offset group A',
-    "r R' U R U' R' U' R r'",
-    'The small group is offset. Bring it into line before bringing the open slice back.',
-  ],
-  [
-    'Offset group B',
-    "r R' U' R U R' U R r'",
-    'Use this when the offset is on the other side of the illustrated gap.',
-  ],
-  [
-    'Two loose triangles',
-    "r R' U R U R' U R r'",
-    'Match the loose triangles and edge positions, not just the number of stickers of each colour.',
-  ],
-  [
-    'Alternating shape',
-    "r R' U' R U R' U' R r'",
-    'The front stickers alternate. The middle-slice opening gives you room to rearrange them.',
-  ],
-  [
-    'Two blocks',
-    "r R' U R U' R' U R r'",
-    'Match the two blocks on F and the three stickers of the target colour on U.',
-  ],
-  [
-    'Separated blocks',
-    "r R' U R U' R' U R U' R' U' R r'",
-    'Rearrange the separated blocks first; the last R r′ restores the parked centre.',
-  ],
-  [
-    'One triangle out A',
-    "r R' U' R U R' U R U' R' U R r'",
-    'The edge colours can already look right. Match which triangle is out of place.',
-  ],
-  [
-    'One triangle out B',
-    "r R' U' R U' R' U R U R' U' R r'",
-    'Check the other single-triangle layout before choosing the algorithm.',
-  ],
-];
-
 const sledge = "R' L R L'";
 const hedge = "R B' R' B";
 const bottomInsert = "D L R L' R' D'";
@@ -137,11 +64,10 @@ const triangleCycleBack = "L B' L B' L' B' b L B L' b' B' L'";
 
 export const ftoCases: Record<FtoCaseStep, readonly FtoCase[]> = {
   parity: [colorOrderFix],
-  shapes: shapes.map(([name, algorithm, recognition], index) => ({
+  // Every arrangement, searched rather than collected, so nothing a learner meets is missing.
+  shapes: ftoCentreCases.map((item, index) => ({
+    ...item,
     id: `shape-${index + 1}`,
-    name,
-    algorithm,
-    recognition,
     checkpoint:
       'Both hexagons are complete. Check the edge sides, too: a solid-looking face can still have the wrong colour order.',
   })),

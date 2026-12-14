@@ -77,11 +77,11 @@ test('FTO generates and animates new scrambles offline under a Pages subpath', a
   await page.getByRole('button', { name: 'New scramble' }).click();
   await expect(scramble).not.toHaveText(saved, { timeout: 20_000 });
   await enterFto(page, 'shapes');
-  await expect(page.getByRole('heading', { name: 'Match one of the 15 shapes' })).toBeVisible();
-  await expect(page.locator('.fto-shape svg')).toHaveCount(15);
+  await expect(page.getByRole('heading', { name: 'Or browse all 19 cases' })).toBeVisible();
+  await expect(page.locator('.fto-shape svg')).toHaveCount(19);
 });
 
-test('FTO shows all fifteen shapes in both illustrated grips on a phone', async ({ page }) => {
+test('FTO shows every centre case in both illustrated grips on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
   await enterFto(page, 'shapes');
@@ -90,10 +90,10 @@ test('FTO shows all fifteen shapes in both illustrated grips on a phone', async 
   await expect(rear.locator('polygon[data-face="BL"][fill="#ffffff"]')).toHaveCount(9);
   await expect(rear.locator('polygon[data-face="BR"][fill="#44ee00"]')).toHaveCount(9);
   await expect(front.locator('polygon[data-face="R"][fill="#f4f400"]')).toHaveCount(9);
-  const grid = page.getByRole('region', { name: 'Match one of the 15 shapes' });
+  const grid = page.getByRole('region', { name: 'Or browse all 19 cases' });
   const cards = grid.getByRole('button');
-  await expect(cards).toHaveCount(15);
-  await expect(cards.locator('svg polygon')).toHaveCount(15 * 36);
+  await expect(cards).toHaveCount(19);
+  await expect(cards.locator('svg polygon')).toHaveCount(19 * 36);
   expect(
     await cards
       .locator('polygon:not([data-muted])')
@@ -116,7 +116,7 @@ test('FTO shows all fifteen shapes in both illustrated grips on a phone', async 
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
 
-  const caseButton = grid.getByRole('button', { name: /Case 05.*Wide insert with U′/ });
+  const caseButton = grid.getByRole('button', { name: /Case 05.*One out · U right, F right/ });
   const stickers = (selector: string) =>
     page
       .locator(selector)
@@ -125,11 +125,13 @@ test('FTO shows all fifteen shapes in both illustrated grips on a phone', async 
       );
   const preview = await stickers('[data-fto-case="shape-4"] polygon');
   await caseButton.click();
-  await expect(page.getByRole('heading', { name: 'Case 05 · Wide insert with U′' })).toBeFocused();
+  await expect(
+    page.getByRole('heading', { name: 'Case 05 · One out · U right, F right' }),
+  ).toBeFocused();
   expect(await stickers('.fto-viewer polygon')).toEqual(preview);
   expect(await page.locator('.fto-viewer polygon[data-muted]').count()).toBeGreaterThan(0);
   await expect(page.getByText(/grey on BR, green on U, orange on F/)).toBeVisible();
-  await expect(page.locator('[aria-label="Solution algorithm"]')).toContainText("r R' U' R r'");
+  await expect(page.locator('[aria-label="Solution algorithm"]')).toContainText("U' R U R'");
   await page.getByRole('button', { name: 'Back to all shapes' }).click();
   await expect(caseButton).toBeFocused();
   await expect(page.getByLabel('Which centre is parked on BR?')).toHaveValue('grey');
@@ -174,4 +176,40 @@ test('FTO late-stage cases have independent setups and playable solutions', asyn
   await page.getByRole('button', { name: 'Show solution' }).click();
   await page.getByRole('button', { name: 'Next move' }).click();
   await expect(page.getByTestId('fto-viewer')).toHaveAttribute('data-step', '1');
+});
+
+test('the centre picker colours in any arrangement and names the case it is', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await enterFto(page, 'shapes');
+  const picker = page.getByRole('region', { name: 'Colour in your own two centres' });
+  const result = picker.locator('.fto-picker-result');
+  await expect(result).toContainText('Both centres are already done');
+
+  // One tap cannot describe a real puzzle, so the picker says so rather than guessing a case.
+  const triangle = (name: string) => picker.getByRole('button', { name });
+  await triangle('U left triangle, currently orange').click();
+  await expect(result).toContainText('Each centre needs three triangles');
+  await expect(result).toContainText('2 orange and 4 grey');
+
+  // Orange and grey entirely in each other's places: the eleven-move case.
+  await triangle('U tip triangle, currently orange').click();
+  await triangle('U right triangle, currently orange').click();
+  for (const spot of ['tip', 'left', 'right'])
+    await triangle(`F ${spot} triangle, currently grey`).click();
+  await expect(result).toContainText('All six swapped');
+  await expect(result.locator('code')).toHaveText("r R' U' R U' R' U' r' R' U' R'");
+
+  await picker.getByRole('button', { name: 'Start again' }).click();
+  await expect(result).toContainText('Both centres are already done');
+
+  // A simple case hands off to the animation for the matching gallery entry.
+  await triangle('U left triangle, currently orange').click();
+  await triangle('F right triangle, currently grey').click();
+  await expect(result).toContainText('One out · U left, F right');
+  await picker.getByRole('button', { name: 'Watch this solve' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Case 01 · One out · U left, F right' }),
+  ).toBeFocused();
+  await expect(page.locator('[aria-label="Solution algorithm"]')).toContainText("R U R'");
 });

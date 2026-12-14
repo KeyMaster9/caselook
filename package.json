@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "check:cubes": "node scripts/check-cases.ts",
     "generate:diagrams": "node scripts/generate-diagrams.ts",
+    "generate:fto": "node scripts/generate-fto-centres.ts",
     "generate:icons": "node scripts/generate-icons.ts",
     "format": "prettier --write src tests scripts *.ts *.json *.md .github",
     "format:check": "prettier --check src tests scripts *.ts *.json *.md .github"
