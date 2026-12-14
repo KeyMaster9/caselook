@@ -1,0 +1,148 @@
+import { expect, test } from 'vitest';
+import {
+  ftoCaseMoves,
+  ftoFrame,
+  ftoGripPattern,
+  ftoProjection,
+  getFtoGeometry,
+} from '../../src/lib/fto';
+import { createDefaultData, parseData } from '../../src/lib/state';
+import { ftoFaces, ftoScrambleMoves, type FtoMove } from '../../src/training/fto';
+import { ftoCases } from '../../src/training/ftoCases';
+
+test('FTO layer animations land on the cubing.js simulation, including orientation', async () => {
+  const model = await getFtoGeometry();
+  const before = model.puzzle.defaultPattern().applyAlg("B F' R L' U D' BL BR'");
+  for (const face of ftoFaces) {
+    const wide = face.toLowerCase();
+    for (const move of [face, `${face}'`, wide, `${wide}'`] as FtoMove[]) {
+      const animated = ftoFrame(model, before, move, 1);
+      const actual = ftoFrame(model, before.applyMove(move));
+      expect(animated).toHaveLength(72);
+      for (const sticker of animated) {
+        const destination = actual.find((target) =>
+          target.center.every((coord, index) => Math.abs(coord - sticker.center[index]) < 1e-6),
+        );
+        expect(destination?.source).toBe(sticker.source);
+        expect(
+          destination?.normal.every(
+            (coord, index) => Math.abs(coord - sticker.normal[index]) < 1e-6,
+          ),
+        ).toBe(true);
+      }
+    }
+  }
+  expect(
+    model.faces
+      .filter((f) => ftoProjection(false).depth(model.axes[f.name]) > 0)
+      .map((f) => f.name)
+      .sort(),
+  ).toEqual(['F', 'L', 'R', 'U']);
+  expect(
+    model.faces
+      .filter((f) => ftoProjection(true).depth(model.axes[f.name]) > 0)
+      .map((f) => f.name)
+      .sort(),
+  ).toEqual(['B', 'BL', 'BR', 'D']);
+});
+
+test('the centre lessons preserve white, green and both completed white triples at their start and finish', async () => {
+  const model = await getFtoGeometry();
+  const solved = ftoGripPattern(model, 'centers');
+  const ref = ftoFrame(model, solved);
+  const shapes = new Set<string>();
+  for (const item of [...ftoCases.parity, ...ftoCases.shapes]) {
+    const { prepare, solve } = ftoCaseMoves(item);
+    const initial = solved.applyAlg(prepare.join(' '));
+    const frame = ftoFrame(model, initial);
+    const key = frame
+      .filter(({ slot }) => ['U', 'F'].includes(slot.faceName) && slot.orbit !== 'C4RNER')
+      .map(({ source }) => source.faceName)
+      .join('/');
+    shapes.add(key);
+    const wrong = frame.filter(
+      ({ source }, index) => source.faceName !== ref[index].source.faceName,
+    );
+    expect(wrong.length).toBeGreaterThan(0);
+    expect(
+      wrong.filter(({ slot }) => ['BL', 'BR'].includes(slot.faceName) && slot.orbit !== 'C4RNER'),
+    ).toEqual([]);
+    expect(
+      wrong.filter(({ slot }) => slot.orbit === 'C4RNER' && [0, 4].includes(slot.ord)),
+    ).toEqual([]);
+    if (item.id === 'color-order') {
+      expect(
+        wrong.filter(({ slot }) => ['U', 'F'].includes(slot.faceName) && slot.orbit !== 'C4RNER'),
+      ).toEqual([]);
+      expect(wrong.filter(({ slot }) => slot.faceName === 'R' && slot.orbit === 'EDGES')).toEqual(
+        [],
+      );
+      expect(wrong.filter(({ slot }) => slot.orbit === 'EDGES')).toHaveLength(4);
+    }
+    expect(initial.applyAlg(solve.join(' ')).isIdentical(solved)).toBe(true);
+  }
+  expect(shapes.size).toBe(1 + ftoCases.shapes.length);
+});
+
+test('building, inserting, pairing and placing play as a continuous worked example', async () => {
+  const model = await getFtoGeometry();
+  const solved = ftoGripPattern(model, 'triples');
+  const chain = [...ftoCases.bottom, ftoCases.pairs[0], ftoCases.corners[0]];
+  let current = solved.applyAlg(ftoCaseMoves(chain[0]).prepare.join(' '));
+  for (const item of chain) {
+    const { prepare, solve } = ftoCaseMoves(item);
+    expect(current.isIdentical(solved.applyAlg(prepare.join(' ')))).toBe(true);
+    current = current.applyAlg(solve.join(' '));
+  }
+  expect(current.isIdentical(solved)).toBe(true);
+  for (const item of ftoCases.corners) {
+    const { prepare, solve } = ftoCaseMoves(item);
+    const pattern = solved.applyAlg(prepare.join(' '));
+    const goal = ftoFrame(model, solved);
+    const state = ftoFrame(model, pattern);
+    const affected = state.filter(
+      ({ source }, index) => source.faceName !== goal[index].source.faceName,
+    );
+    expect(
+      affected.every(
+        ({ slot }) =>
+          (slot.orbit === 'C4RNER' && [1, 3, 5].includes(slot.ord)) ||
+          (slot.orbit === 'CENTERS' && [0, 2, 19, 20, 22, 23].includes(slot.ord)),
+      ),
+    ).toBe(true);
+    expect(pattern.applyAlg(solve.join(' ')).isIdentical(solved)).toBe(true);
+  }
+});
+
+test('the three triangle finishers fix only the illustrated misplaced side stickers', async () => {
+  const model = await getFtoGeometry();
+  const solved = ftoGripPattern(model, 'triples');
+  const goal = ftoFrame(model, solved);
+  const positions = [
+    [0, 2],
+    [0, 2, 19],
+    [0, 2, 19],
+  ];
+  for (const [index, item] of ftoCases.triangles.entries()) {
+    const { prepare, solve } = ftoCaseMoves(item);
+    const initial = solved.applyAlg(prepare.join(' '));
+    const frame = ftoFrame(model, initial);
+    const wrong = frame.filter(({ source }, i) => source.faceName !== goal[i].source.faceName);
+    expect(wrong.every(({ slot }) => slot.orbit === 'CENTERS')).toBe(true);
+    expect(wrong.map(({ slot }) => slot.ord).sort((a, b) => a - b)).toEqual(positions[index]);
+    expect(initial.applyAlg(solve.join(' ')).isIdentical(solved)).toBe(true);
+  }
+});
+
+test('FTO progress roundtrips without replacing 3×3 progress and older saves still open', () => {
+  const data = createDefaultData();
+  data.activeSetId = '333-cfop-pll';
+  data.beginner.active = true;
+  data.fto = { active: true, stepId: 'scramble', scramble: "B' BL D BR'" };
+  expect(parseData(JSON.stringify(data))).toEqual(data);
+  const { fto, ...legacy } = data;
+  expect(parseData(JSON.stringify(legacy))).toEqual({ ...legacy, fto: createDefaultData().fto });
+  expect(ftoScrambleMoves(fto.scramble!)).toEqual(["B'", 'BL', 'D', "BR'"]);
+  expect(ftoScrambleMoves('R2')).toBeNull();
+  expect(ftoScrambleMoves('')).toBeNull();
+});

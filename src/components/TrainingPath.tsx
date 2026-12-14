@@ -1,6 +1,7 @@
 import { ChevronRight, Layers3 } from 'lucide-react';
 import { algorithmSets, puzzles } from '../training/catalog';
 import type { AlgorithmSet } from '../training/types';
+import { ftoPuzzle, ftoSteps, getFtoStep, type FtoState, type FtoStepId } from '../training/fto';
 import {
   beginnerSteps,
   getBeginnerStep,
@@ -13,13 +14,19 @@ export default function TrainingPath({
   onChange,
   beginner,
   onBeginnerChange,
+  fto,
+  onFtoChange,
+  onPuzzleChange,
 }: {
   set: AlgorithmSet;
   onChange(id: string): void;
   beginner: BeginnerLearningState;
   onBeginnerChange(id: BeginnerStepId): void;
+  fto: FtoState;
+  onFtoChange(id: FtoStepId): void;
+  onPuzzleChange(id: string): void;
 }) {
-  const puzzle = puzzles.find((item) => item.id === set.puzzleId)!;
+  const puzzle = fto.active ? ftoPuzzle : puzzles.find((item) => item.id === set.puzzleId)!;
   const step = getBeginnerStep(beginner.stepId);
   const availableSets = algorithmSets.filter(
     (item) => item.puzzleId === puzzle.id && item.methodId === set.methodId,
@@ -31,9 +38,11 @@ export default function TrainingPath({
           <Layers3 size={14} /> YOUR TRAINING PATH
         </span>
         <span>
-          {beginner.active
-            ? '7 steps · your place is saved'
-            : `${set.cases.length} cases · progress saved separately`}
+          {fto.active
+            ? 'FTO Bencisco · your place is saved'
+            : beginner.active
+              ? '7 steps · your place is saved'
+              : `${set.cases.length} cases · progress saved separately`}
         </span>
       </div>
       <div className="training-path-fields">
@@ -42,10 +51,7 @@ export default function TrainingPath({
           <select
             aria-label="Puzzle"
             value={puzzle.id}
-            onChange={(event) => {
-              const next = algorithmSets.find((item) => item.puzzleId === event.target.value);
-              if (next) onChange(next.id);
-            }}
+            onChange={(event) => onPuzzleChange(event.target.value)}
           >
             {puzzles.map((item) => (
               <option value={item.id} key={item.id}>
@@ -59,7 +65,9 @@ export default function TrainingPath({
           <span>Method</span>
           <select
             aria-label="Method"
-            value={beginner.active ? 'beginner' : set.methodId}
+            value={
+              fto.active ? ftoPuzzle.methods[0].id : beginner.active ? 'beginner' : set.methodId
+            }
             onChange={(event) => {
               if (event.target.value === 'beginner') {
                 onBeginnerChange(beginner.stepId);
@@ -83,30 +91,43 @@ export default function TrainingPath({
         </label>
         <ChevronRight size={16} />
         <label>
-          <span>{beginner.active ? 'Step / lesson' : 'Step / algorithm set'}</span>
+          <span>{fto.active || beginner.active ? 'Step / lesson' : 'Step / algorithm set'}</span>
           <select
-            aria-label={beginner.active ? 'Learning step' : 'Algorithm set'}
-            value={beginner.active ? step.id : set.id}
+            aria-label={fto.active || beginner.active ? 'Learning step' : 'Algorithm set'}
+            value={fto.active ? fto.stepId : beginner.active ? step.id : set.id}
             onChange={(event) => {
-              if (beginner.active) onBeginnerChange(getBeginnerStep(event.target.value).id);
+              if (fto.active) onFtoChange(event.target.value as FtoStepId);
+              else if (beginner.active) onBeginnerChange(getBeginnerStep(event.target.value).id);
               else onChange(event.target.value);
             }}
           >
-            {beginner.active
-              ? beginnerSteps.map((item, index) => (
+            {fto.active
+              ? ftoSteps.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {index + 1}. {item.name}
+                    {item.name}
                   </option>
                 ))
-              : availableSets.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {item.cases.length} cases
-                  </option>
-                ))}
+              : beginner.active
+                ? beginnerSteps.map((item, index) => (
+                    <option key={item.id} value={item.id}>
+                      {index + 1}. {item.name}
+                    </option>
+                  ))
+                : availableSets.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} · {item.cases.length} cases
+                    </option>
+                  ))}
           </select>
         </label>
       </div>
-      <p>{beginner.active ? step.summary : set.description}</p>
+      <p>
+        {fto.active
+          ? getFtoStep(fto.stepId).summary
+          : beginner.active
+            ? step.summary
+            : set.description}
+      </p>
     </section>
   );
 }

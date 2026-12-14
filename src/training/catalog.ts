@@ -2,6 +2,7 @@ import { cases as ollCases, groups as ollGroups, starterKnownIds } from '../data
 import { cases as pllCases } from '../data/sets/pll.ts';
 import { cases as f2lCases, groups as f2lGroups } from '../data/sets/f2l.ts';
 import type { AlgorithmCase, AlgorithmSet, PuzzleDefinition } from './types.ts';
+import { ftoPuzzle } from './fto.ts';
 
 export const puzzles: PuzzleDefinition[] = [
   {
@@ -16,6 +17,7 @@ export const puzzles: PuzzleDefinition[] = [
       },
     ],
   },
+  ftoPuzzle,
 ];
 
 export const algorithmSets: AlgorithmSet[] = [

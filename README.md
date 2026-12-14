@@ -72,6 +72,14 @@ Apply the scramble before starting the timer; stop after completing the case. Th
 
 Desktop shortcuts: **Space** = hold/release to start, press to stop (when timing is enabled); **N** = next case, **C** = show/hide cube, **Enter** = show/hide algorithm, **R** = repeat. During solve focus, Space/Enter stop, Escape cancels, and case/hint shortcuts are ignored. With Timer off, **Space** = next case. In the library, **/** focuses search. These do not intercept typing or dialogs.
 
+## FTO · late Bencisco
+
+Choose **Practice setup → Puzzle → FTO**. The path starts after the white centre and first two white triples. **Orange / grey colour-order fix** shows the case where both centres are solid and their yellow edges point the right way, but other edge sides are out of order. **Last two centre shapes** opens an illustrated gallery of 15 worked shapes. Use the labelled front and rear grip diagrams to match either green parked on BR (orange U, grey F) or grey parked on BR (green U, orange F), then tap a case to open its animation. These are worked examples, not a complete catalogue of all centre states.
+
+Switch to **yellow U, white D** for the final white triple, yellow pair formation, the five paired corner cases, and the three final triangle cases (apparent swap and both three-cycle directions). Each case has a separate animation for setup from solved and for its solution. Front and rear are views, not rotations to execute. Lowercase `r` means a two-layer right turn; `R` and `U` turn only one layer.
+
+**Scramble practice** generates a fresh FTO scramble locally using [cubing.js](https://js.cubing.net/cubing/scramble/). The lessons, animations and scrambler work offline once cached, and your FTO progress is backed up independently of 3×3. Case references include [wajimaji’s DianSheng-colour Bencisco guide](https://note.com/wajimaji/n/nc06ea912d878), [rumero’s L2C notes](https://note.com/rumero_n/n/n625c6f1fad8f), and [Yutong Liang’s illustrated guide](https://www.lyt0112.com/blog/fto-en). Diagrams and setups are generated locally from the move sequences.
+
 ## CFOP F2L
 
 - Practise all **41 standard front-right pair cases**. The cross and other three pairs stay solved at the start. A 3D corner view colours the target pair and visible solved stickers, outlines the active slot, and greys unrelated last-layer stickers. Advanced cases with a piece trapped in another slot are not included.

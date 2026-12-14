@@ -5,6 +5,7 @@ import TrainingPath from './TrainingPath';
 import { getAlgorithmSet } from '../training/catalog';
 import type { AppData } from '../lib/state';
 import type { BeginnerStepId } from '../training/beginner';
+import { ftoPuzzle } from '../training/fto';
 
 /**
  * Asked once, on a browser with no saved progress. Someone new to cubes goes straight into the
@@ -30,6 +31,7 @@ export default function FirstRunSetup({
     onChoose((previous) => ({
       ...complete(previous),
       beginner: { ...previous.beginner, active: true, stepId: 'first-cross' },
+      fto: { ...previous.fto, active: false },
     }));
   }
 
@@ -82,6 +84,16 @@ export default function FirstRunSetup({
           <TrainingPath
             set={set}
             beginner={data.beginner}
+            fto={data.fto}
+            onPuzzleChange={(id) =>
+              onChoose((previous) => ({
+                ...previous,
+                fto: { ...previous.fto, active: id === ftoPuzzle.id },
+              }))
+            }
+            onFtoChange={(stepId) =>
+              onChoose((previous) => ({ ...previous, fto: { ...previous.fto, stepId } }))
+            }
             onBeginnerChange={(stepId: BeginnerStepId) =>
               onChoose((previous) => ({
                 ...previous,

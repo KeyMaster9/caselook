@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,6 +32,9 @@ import Modal from './components/Modal';
 import BeginnerLearning from './components/BeginnerLearning';
 import CrossPreferences from './components/CrossPreferences';
 import { beginnerSteps, getBeginnerStep, type BeginnerStepId } from './training/beginner';
+import { ftoPuzzle, ftoSteps, getFtoStep, type FtoStepId } from './training/fto';
+
+const FtoLearning = lazy(() => import('./components/FtoLearning'));
 
 type Page = 'practice' | 'cases' | 'settings';
 
@@ -59,19 +62,23 @@ export default function App() {
   const set = getAlgorithmSet(data.activeSetId);
   const practiceData = getPracticeData(data);
   const selectedCount = getPracticeIds(practiceData, set).length;
-  const beginnerStep = data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
+  const ftoStep = data.fto.active ? getFtoStep(data.fto.stepId) : null;
+  const beginnerStep =
+    !ftoStep && data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
+  const learning = Boolean(ftoStep || beginnerStep);
   // Every beginner step is a full-height 3D lesson now, so they all use the cube-lesson shell.
   const cubeLessonActive = beginnerStep !== null && page === 'practice';
-  const puzzle = puzzles.find((entry) => entry.id === set.puzzleId)!;
+  const puzzle = ftoStep ? ftoPuzzle : puzzles.find((entry) => entry.id === set.puzzleId)!;
   const method = puzzle.methods.find(
-    (entry) => entry.id === (beginnerStep ? 'beginner' : set.methodId),
+    (entry) =>
+      entry.id === (ftoStep ? ftoPuzzle.methods[0].id : beginnerStep ? 'beginner' : set.methodId),
   )!;
   const visibleNavigation = navigation.map((entry) => ({
     ...entry,
     label:
-      beginnerStep && entry.id === 'practice'
+      learning && entry.id === 'practice'
         ? 'Learn'
-        : beginnerStep && entry.id === 'cases'
+        : learning && entry.id === 'cases'
           ? 'Learning path'
           : entry.label,
   }));
@@ -146,6 +153,9 @@ export default function App() {
       beginner: { ...previous.beginner, active: true, stepId },
     }));
   }
+  function selectFtoStep(stepId: FtoStepId) {
+    update((previous) => ({ ...previous, fto: { ...previous.fto, stepId } }));
+  }
 
   return (
     <CubeColorContext.Provider value={data.settings.lastLayerColor}>
@@ -181,14 +191,25 @@ export default function App() {
                 {label}
                 {id === 'cases' && (
                   <span className="nav-count">
-                    {beginnerStep ? beginnerSteps.length : set.cases.length}
+                    {ftoStep
+                      ? ftoSteps.length
+                      : beginnerStep
+                        ? beginnerSteps.length
+                        : set.cases.length}
                   </span>
                 )}
               </a>
             ))}
           </nav>
           <div className="sidebar-progress">
-            {beginnerStep ? (
+            {ftoStep ? (
+              <>
+                <div className="sidebar-progress-heading">
+                  <span>FTO Bencisco</span>
+                </div>
+                <p>{ftoStep.name} · your place is saved</p>
+              </>
+            ) : beginnerStep ? (
               <>
                 <div className="sidebar-progress-heading">
                   <span>Your beginner learning path</span>
@@ -254,7 +275,7 @@ export default function App() {
               <span>
                 <strong>{puzzle.name}</strong>
                 <small>
-                  {method.name} · {beginnerStep ? beginnerStep.shortName : set.name}
+                  {method.name} · {ftoStep?.name ?? beginnerStep?.shortName ?? set.name}
                 </small>
               </span>
               <ChevronDown size={15} />
@@ -299,7 +320,7 @@ export default function App() {
             {page !== 'practice' && (
               <button className="back-link text-button" onClick={() => navigate('practice')}>
                 <ArrowLeft size={14} />
-                {beginnerStep ? 'Back to learning' : 'Back to practice'}
+                {learning ? 'Back to learning' : 'Back to practice'}
               </button>
             )}
             {beginnerStep && page !== 'settings' && (
@@ -347,7 +368,25 @@ export default function App() {
                 onOverview={() => navigate('cases')}
               />
             )}
-            {!beginnerStep && page === 'practice' && (
+            {ftoStep && page !== 'settings' && (
+              <Suspense fallback={<p role="status">Loading the FTO lessons…</p>}>
+                <FtoLearning
+                  state={data.fto}
+                  overview={page === 'cases'}
+                  paused={setupOpen}
+                  onStep={(step) => {
+                    selectFtoStep(step);
+                    navigate('practice');
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                  }}
+                  onScramble={(scramble) =>
+                    update((previous) => ({ ...previous, fto: { ...previous.fto, scramble } }))
+                  }
+                  notify={notify}
+                />
+              </Suspense>
+            )}
+            {!learning && page === 'practice' && (
               <PracticeModes
                 key={set.id}
                 set={set}
@@ -359,7 +398,7 @@ export default function App() {
                 notify={notify}
               />
             )}
-            {!beginnerStep && page === 'cases' && (
+            {!learning && page === 'cases' && (
               <CaseLibrary
                 key={set.id}
                 set={set}
@@ -375,11 +414,15 @@ export default function App() {
               <Settings data={data} update={update} pwa={pwa} notify={notify} />
             )}
             <footer className="page-footer solve-focus-fade">
-              <span>{beginnerStep ? 'One step at a time.' : 'One case at a time.'}</span>
+              <span>{learning ? 'One step at a time.' : 'One case at a time.'}</span>
               <span>
                 <BookOpen size={12} />
                 {puzzle.name} · {method.name} ·{' '}
-                {beginnerStep ? '7-step learning path' : `${set.name} · ${set.cases.length} cases`}
+                {ftoStep
+                  ? 'FTO Bencisco lessons'
+                  : beginnerStep
+                    ? '7-step learning path'
+                    : `${set.name} · ${set.cases.length} cases`}
               </span>
             </footer>
           </main>
@@ -416,6 +459,15 @@ export default function App() {
             <TrainingPath
               set={set}
               beginner={data.beginner}
+              fto={data.fto}
+              onFtoChange={selectFtoStep}
+              onPuzzleChange={(id) => {
+                setEditingId(null);
+                update((previous) => ({
+                  ...previous,
+                  fto: { ...previous.fto, active: id === ftoPuzzle.id },
+                }));
+              }}
               onBeginnerChange={selectBeginnerStep}
               onChange={(id) => {
                 setEditingId(null);
@@ -436,11 +488,13 @@ export default function App() {
               />
             )}
             <p className="modal-copy">
-              {beginnerStep
-                ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons with colour choices and move explanations. The remaining steps currently show their goals and checks.'
-                : `${selectedCount} ${set.name} cases in your practice set. Pick a puzzle, method and step here, then choose the cases you want to drill.`}
+              {ftoStep
+                ? 'Practise late Bencisco cases, from the last two centres through the final triangles.'
+                : beginnerStep
+                  ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons with colour choices and move explanations. The remaining steps currently show their goals and checks.'
+                  : `${selectedCount} ${set.name} cases in your practice set. Pick a puzzle, method and step here, then choose the cases you want to drill.`}
             </p>
-            {!beginnerStep && (
+            {!learning && (
               <label className="editor-selection">
                 <input
                   type="checkbox"
@@ -464,7 +518,7 @@ export default function App() {
                 }}
               >
                 <Grid2X2 size={16} />
-                {beginnerStep ? 'View learning path' : 'Choose cases'}
+                {learning ? 'View learning path' : 'Choose cases'}
               </button>
               <button
                 className="text-button"

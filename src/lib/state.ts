@@ -1,5 +1,6 @@
 import { algorithmSets, DEFAULT_SET_ID, getAlgorithmSet } from '../training/catalog';
 import type { AlgorithmSet } from '../training/types';
+import { parseFtoState, type FtoState } from '../training/fto';
 import { isCubeColor, type CubeColor } from './colors';
 import { isThemePreference, type ThemePreference } from './theme';
 import { defaultAccuracyData, parseAccuracyData, type AccuracyData } from './accuracy';
@@ -46,6 +47,7 @@ export interface AppData {
   version: 2;
   activeSetId: string;
   beginner: BeginnerLearningState;
+  fto: FtoState;
   sets: Record<string, SetProgress>;
   settings: Settings;
 }
@@ -80,6 +82,7 @@ export function createDefaultData(): AppData {
     version: 2,
     activeSetId: DEFAULT_SET_ID,
     beginner: createBeginnerState(),
+    fto: parseFtoState(undefined),
     sets: Object.fromEntries(algorithmSets.map((set) => [set.id, createSetProgress(set)])),
     settings: {
       theme: 'system',
@@ -183,6 +186,7 @@ export function parseData(text: string): AppData {
     getAlgorithmSet(value.activeSetId);
     data.activeSetId = value.activeSetId;
     data.beginner = parseBeginnerState(value.beginner);
+    data.fto = parseFtoState(value.fto);
     for (const set of algorithmSets) {
       // Missing packs are initialised, allowing older v2 backups to predate newly added sets.
       if (Object.hasOwn(value.sets, set.id))
