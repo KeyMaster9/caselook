@@ -100,7 +100,9 @@ test('FTO shows every centre case in both illustrated grips on a phone', async (
       .evaluateAll((nodes) =>
         Array.from(new Set(nodes.map((node) => node.getAttribute('fill')))).sort(),
       ),
-  ).toEqual(['#888888', '#f4f400', '#ff8000']);
+    // Only the two centres being built are drawn: no yellow, because the edges are not read here.
+  ).toEqual(['#888888', '#ff8000']);
+  await expect(cards.locator('polygon:not([data-muted])')).toHaveCount(19 * 6);
   await page.getByLabel('Full colours').check();
   await expect(cards.locator('polygon[data-muted]')).toHaveCount(0);
   await page.getByLabel('Full colours').uncheck();
@@ -184,6 +186,13 @@ test('the centre picker colours in any arrangement and names the case it is', as
   await enterFto(page, 'shapes');
   const picker = page.getByRole('region', { name: 'Colour in your own two centres' });
   const result = picker.locator('.fto-picker-result');
+  // The builder shows the six centre triangles only; nothing else is asserted about the puzzle.
+  await expect(picker.locator('polygon:not([data-muted])')).toHaveCount(6);
+  expect(
+    await picker
+      .locator('polygon:not([data-muted])')
+      .evaluateAll((nodes) => Array.from(new Set(nodes.map((n) => n.getAttribute('fill')))).sort()),
+  ).toEqual(['#888888', '#ff8000']);
   await expect(result).toContainText('Both centres are already done');
 
   // One tap cannot describe a real puzzle, so the picker says so rather than guessing a case.

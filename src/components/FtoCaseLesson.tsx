@@ -55,10 +55,7 @@ export default function FtoCaseLesson({
     () => ftoCaseHighlights(geometry, reference, galleryParity ? 'parity' : step),
     [geometry, reference, step, galleryParity],
   );
-  const shapeColours = useMemo(
-    () => ftoShapeStickerFilter(geometry, caseReference),
-    [geometry, caseReference],
-  );
+  const shapeColours = useMemo(() => ftoShapeStickerFilter(), []);
   const shapeImages = useMemo(
     () =>
       step === 'shapes' && showShapeGallery

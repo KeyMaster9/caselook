@@ -89,22 +89,15 @@ export function ftoCaseMoves(item: FtoCase) {
 
 export const ftoMoveFace = (move: FtoMove) => move.replace("'", '').toUpperCase() as FtoFace;
 
-export function ftoShapeStickerFilter(
-  geometry: FtoGeometry,
-  reference: KPattern,
-): FtoStickerFilter {
-  const target = (face: FtoFace) =>
-    ftoStickerSource(
-      geometry,
-      reference,
-      geometry.stickers.find((s) => s.faceName === face)!,
-    ).faceName;
-  const workColours = new Set([target('U'), target('F')]);
-  const yellow = target('R');
-  return (_slot, source) =>
-    (source.orbit !== 'C4RNER' && workColours.has(source.faceName)) ||
-    (source.orbit === 'EDGES' && source.faceName === yellow);
-}
+/**
+ * Shows the six centre triangles still being built and nothing else.
+ *
+ * Drawing the edges here would plant them in a position the learner has not got and does not need:
+ * which edge sits where is settled later, by the parity fix. The two centre shapes are the whole
+ * of what this step asks you to read off your puzzle.
+ */
+export const ftoShapeStickerFilter = (): FtoStickerFilter => (slot) =>
+  slot.orbit === 'CENTERS' && (slot.faceName === 'U' || slot.faceName === 'F');
 
 export function ftoParityStickerFilter(
   geometry: FtoGeometry,

@@ -5039,6 +5039,9 @@ select {
   background: var(--surface);
 }
 .animated-cube {
+  /* The View toggle is positioned against this. Without it the toggle escapes to whichever
+     ancestor happens to be positioned — a modal, say — and lands on top of its close button. */
+  position: relative;
   --cubie-size: clamp(42px, 9vw, 64px);
 }
 .cube-viewport {

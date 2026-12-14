@@ -66,7 +66,6 @@ export default function FtoShapeGallery({
       <FtoCentrePicker
         geometry={geometry}
         reference={reference}
-        showColour={fullColours ? undefined : showColour}
         topColour={top}
         frontColour={front}
         onOpenCase={(index) => onSelect({ kind: 'shape', index })}
@@ -128,8 +127,9 @@ export default function FtoShapeGallery({
       <section className="fto-shape-gallery" aria-labelledby="fto-shapes-heading">
         <h2 id="fto-shapes-heading">Or browse all {shapes.length} cases</h2>
         <p>
-          These are every arrangement the two centres can be in, shortest solution first. Yellow
-          shows the alignment; other side colours can wait until both centres are solid.
+          These are every arrangement the two centres can be in, shortest solution first. Only the
+          six triangles you are building are coloured in; edges and every other face are settled
+          later.
         </p>
         <label className="fto-colour-toggle">
           <input

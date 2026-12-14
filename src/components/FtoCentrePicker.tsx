@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { KPattern } from 'cubing/kpuzzle';
 import { RotateCcw } from 'lucide-react';
-import type { FtoGeometry, FtoStickerFilter } from '../lib/fto';
+import { ftoShapeStickerFilter, type FtoGeometry } from '../lib/fto';
 import {
   findFtoCentreCase,
   ftoCentreCases,
@@ -11,6 +11,8 @@ import {
 import FtoDiagram from './FtoDiagram';
 
 const PICKABLE = new Set(ftoCentreSlots.map(({ ord }) => ord));
+// Only the six triangles being built are ever drawn in colour here; see ftoShapeStickerFilter.
+const ONLY_CENTRES = ftoShapeStickerFilter();
 
 /**
  * Builds the picture a reader has coloured in.
@@ -41,14 +43,12 @@ function patternFor(reference: KPattern, arrangement: string) {
 export default function FtoCentrePicker({
   geometry,
   reference,
-  showColour,
   topColour,
   frontColour,
   onOpenCase,
 }: {
   geometry: FtoGeometry;
   reference: KPattern;
-  showColour?: FtoStickerFilter;
   topColour: string;
   frontColour: string;
   onOpenCase(index: number): void;
@@ -74,11 +74,15 @@ export default function FtoCentrePicker({
         Tap each triangle until the picture matches the puzzle in your hands. {topColour} is the
         colour that belongs on <b>U</b>, {frontColour} the one that belongs on <b>F</b>.
       </p>
+      <p>
+        <strong>Only these six triangles matter.</strong> Ignore the edges, the corners and every
+        other face — where the yellow sits is settled later by the parity fix, not here.
+      </p>
       <div className="fto-picker-board" role="group" aria-label="Your two centres">
         <FtoDiagram
           geometry={geometry}
           pattern={pattern}
-          showColour={showColour}
+          showColour={ONLY_CENTRES}
           pickable={PICKABLE}
           pickLabel={(ord) => {
             const slot = ftoCentreSlots.findIndex((item) => item.ord === ord);
