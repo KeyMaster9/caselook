@@ -3,9 +3,8 @@ import { ArrowRight, Boxes, GraduationCap } from 'lucide-react';
 import Modal from './Modal';
 import TrainingPath from './TrainingPath';
 import { getAlgorithmSet } from '../training/catalog';
-import type { AppData } from '../lib/state';
+import { selectPuzzle, type AppData } from '../lib/state';
 import type { BeginnerStepId } from '../training/beginner';
-import { ftoPuzzle } from '../training/fto';
 
 /**
  * Asked once, on a browser with no saved progress. Someone new to cubes goes straight into the
@@ -29,9 +28,8 @@ export default function FirstRunSetup({
 
   function startBeginner() {
     onChoose((previous) => ({
-      ...complete(previous),
+      ...selectPuzzle(complete(previous), '333'),
       beginner: { ...previous.beginner, active: true, stepId: 'first-cross' },
-      fto: { ...previous.fto, active: false },
     }));
   }
 
@@ -85,12 +83,11 @@ export default function FirstRunSetup({
             set={set}
             beginner={data.beginner}
             fto={data.fto}
-            onPuzzleChange={(id) =>
-              onChoose((previous) => ({
-                ...previous,
-                fto: { ...previous.fto, active: id === ftoPuzzle.id },
-              }))
+            pyraminx={data.pyraminx}
+            onPyraminxChange={(step) =>
+              onChoose((previous) => ({ ...previous, pyraminx: { ...previous.pyraminx, step } }))
             }
+            onPuzzleChange={(id) => onChoose((previous) => selectPuzzle(previous, id))}
             onFtoChange={(stepId) =>
               onChoose((previous) => ({ ...previous, fto: { ...previous.fto, stepId } }))
             }

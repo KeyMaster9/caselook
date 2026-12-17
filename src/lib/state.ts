@@ -1,6 +1,7 @@
 import { algorithmSets, DEFAULT_SET_ID, getAlgorithmSet } from '../training/catalog';
 import type { AlgorithmSet } from '../training/types';
-import { parseFtoState, type FtoState } from '../training/fto';
+import { ftoPuzzle, parseFtoState, type FtoState } from '../training/fto';
+import { parsePyraminxState, pyraminxPuzzle, type PyraminxState } from '../training/pyraminx';
 import { isCubeColor, type CubeColor } from './colors';
 import { isThemePreference, type ThemePreference } from './theme';
 import { defaultAccuracyData, parseAccuracyData, type AccuracyData } from './accuracy';
@@ -48,8 +49,17 @@ export interface AppData {
   activeSetId: string;
   beginner: BeginnerLearningState;
   fto: FtoState;
+  pyraminx: PyraminxState;
   sets: Record<string, SetProgress>;
   settings: Settings;
+}
+
+export function selectPuzzle(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    fto: { ...data.fto, active: id === ftoPuzzle.id },
+    pyraminx: { ...data.pyraminx, active: id === pyraminxPuzzle.id },
+  };
 }
 
 // Keep the original keys so the Caselook rename never loses existing local progress.
@@ -83,6 +93,7 @@ export function createDefaultData(): AppData {
     activeSetId: DEFAULT_SET_ID,
     beginner: createBeginnerState(),
     fto: parseFtoState(undefined),
+    pyraminx: parsePyraminxState(undefined),
     sets: Object.fromEntries(algorithmSets.map((set) => [set.id, createSetProgress(set)])),
     settings: {
       theme: 'system',
@@ -187,6 +198,8 @@ export function parseData(text: string): AppData {
     data.activeSetId = value.activeSetId;
     data.beginner = parseBeginnerState(value.beginner);
     data.fto = parseFtoState(value.fto);
+    data.pyraminx = parsePyraminxState(value.pyraminx);
+    if (data.pyraminx.active) data.fto.active = false;
     for (const set of algorithmSets) {
       // Missing packs are initialised, allowing older v2 backups to predate newly added sets.
       if (Object.hasOwn(value.sets, set.id))

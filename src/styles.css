@@ -5955,6 +5955,76 @@ body[data-timer-focus='true'] .practice-stage .scramble {
   margin: 0 auto;
   padding-bottom: 20px;
 }
+.pyram-learning {
+  width: min(100%, 680px);
+  margin: 0 auto;
+  padding-bottom: 20px;
+}
+.pyram-toolbar,
+.pyram-drill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-block: 12px;
+}
+.pyram-toolbar label {
+  display: grid;
+  flex: 1 1 132px;
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pyram-toolbar select {
+  width: 100%;
+  min-width: 0;
+}
+.pyram-note,
+.pyram-v-guide {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pyram-v-guide {
+  padding-inline-start: 22px;
+}
+.pyram-v-guide li + li {
+  margin-top: 5px;
+}
+.pyram-player {
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+.pyram-player .pyram-diagram {
+  display: block;
+  margin-inline: auto;
+  width: min(100%, 252px);
+  height: clamp(144px, 28dvh, 237px);
+}
+.pyram-moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 6px;
+}
+.pyram-drill {
+  align-items: center;
+}
+.pyram-drill .editor-selection {
+  margin: 0 auto 0 0;
+}
+.pyram-library h2 {
+  margin: 16px 0 6px;
+  font-size: 18px;
+}
+.pyram-credit {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .fto-title {
   display: flex;
   align-items: center;

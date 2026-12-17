@@ -80,6 +80,10 @@ Switch to **yellow U, white D** for the final white triple, yellow pair formatio
 
 The centre shape gallery mutes unrelated stickers by default; **Full colours** restores them. Its **Parity** section illustrates the orange/blue ↔ orange/purple exchange with a second swap on grey or green. A single isolated edge-pair exchange cannot be reached by legal turns.
 
+## Pyraminx · L4E
+
+Open **Practice setup → Puzzle → Pyraminx**. **Build the V** shows both insertions, **Five beginner finishes** assumes the whole bottom is solved, and **Full L4E** has all 35 cases. The default V is green; you can switch colours without changing the moves. The case diagrams show the top, with a swatch for the underside of the front-bottom edge. Try to recognise the case, then reveal or step through its solution, or animate its setup from solved. The selected case, base colour, and learnt marks are saved locally and in backups, independently of 3×3 and FTO. Algorithms are based on [Cubology’s L4E sheet](https://cubology.app/pyraminx/l4e/l4e.md) and [SpeedCubeDB](https://speedcubedb.com/a/Pyraminx/L4E); all setups and diagrams are generated locally.
+
 **Scramble practice** generates a fresh FTO scramble locally using [cubing.js](https://js.cubing.net/cubing/scramble/). The lessons, animations and scrambler work offline once cached, and your FTO progress is backed up independently of 3×3. Case references include [wajimaji’s DianSheng-colour Bencisco guide](https://note.com/wajimaji/n/nc06ea912d878), [rumero’s L2C notes](https://note.com/rumero_n/n/n625c6f1fad8f), and [Yutong Liang’s illustrated guide](https://www.lyt0112.com/blog/fto-en). Diagrams and setups are generated locally from the move sequences.
 
 ## CFOP F2L

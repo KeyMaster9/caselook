@@ -3,6 +3,12 @@ import { algorithmSets, puzzles } from '../training/catalog';
 import type { AlgorithmSet } from '../training/types';
 import { ftoPuzzle, ftoSteps, getFtoStep, type FtoState, type FtoStepId } from '../training/fto';
 import {
+  pyraminxPuzzle,
+  pyraminxSteps,
+  type PyraminxState,
+  type PyraminxStep,
+} from '../training/pyraminx';
+import {
   beginnerSteps,
   getBeginnerStep,
   type BeginnerLearningState,
@@ -16,6 +22,8 @@ export default function TrainingPath({
   onBeginnerChange,
   fto,
   onFtoChange,
+  pyraminx,
+  onPyraminxChange,
   onPuzzleChange,
 }: {
   set: AlgorithmSet;
@@ -24,9 +32,16 @@ export default function TrainingPath({
   onBeginnerChange(id: BeginnerStepId): void;
   fto: FtoState;
   onFtoChange(id: FtoStepId): void;
+  pyraminx: PyraminxState;
+  onPyraminxChange(id: PyraminxStep): void;
   onPuzzleChange(id: string): void;
 }) {
-  const puzzle = fto.active ? ftoPuzzle : puzzles.find((item) => item.id === set.puzzleId)!;
+  const puzzle = pyraminx.active
+    ? pyraminxPuzzle
+    : fto.active
+      ? ftoPuzzle
+      : puzzles.find((item) => item.id === set.puzzleId)!;
+  const learningStep = pyraminx.active || fto.active || beginner.active;
   const step = getBeginnerStep(beginner.stepId);
   const availableSets = algorithmSets.filter(
     (item) => item.puzzleId === puzzle.id && item.methodId === set.methodId,
@@ -38,11 +53,13 @@ export default function TrainingPath({
           <Layers3 size={14} /> YOUR TRAINING PATH
         </span>
         <span>
-          {fto.active
-            ? 'FTO Bencisco · your place is saved'
-            : beginner.active
-              ? '7 steps · your place is saved'
-              : `${set.cases.length} cases · progress saved separately`}
+          {pyraminx.active
+            ? 'Pyraminx L4E · progress saved separately'
+            : fto.active
+              ? 'FTO Bencisco · your place is saved'
+              : beginner.active
+                ? '7 steps · your place is saved'
+                : `${set.cases.length} cases · progress saved separately`}
         </span>
       </div>
       <div className="training-path-fields">
@@ -66,7 +83,11 @@ export default function TrainingPath({
           <select
             aria-label="Method"
             value={
-              fto.active ? ftoPuzzle.methods[0].id : beginner.active ? 'beginner' : set.methodId
+              pyraminx.active || fto.active
+                ? puzzle.methods[0].id
+                : beginner.active
+                  ? 'beginner'
+                  : set.methodId
             }
             onChange={(event) => {
               if (event.target.value === 'beginner') {
@@ -91,42 +112,59 @@ export default function TrainingPath({
         </label>
         <ChevronRight size={16} />
         <label>
-          <span>{fto.active || beginner.active ? 'Step / lesson' : 'Step / algorithm set'}</span>
+          <span>{learningStep ? 'Step / lesson' : 'Step / algorithm set'}</span>
           <select
-            aria-label={fto.active || beginner.active ? 'Learning step' : 'Algorithm set'}
-            value={fto.active ? fto.stepId : beginner.active ? step.id : set.id}
+            aria-label={learningStep ? 'Learning step' : 'Algorithm set'}
+            value={
+              pyraminx.active
+                ? pyraminx.step
+                : fto.active
+                  ? fto.stepId
+                  : beginner.active
+                    ? step.id
+                    : set.id
+            }
             onChange={(event) => {
-              if (fto.active) onFtoChange(event.target.value as FtoStepId);
+              if (pyraminx.active) onPyraminxChange(event.target.value as PyraminxStep);
+              else if (fto.active) onFtoChange(event.target.value as FtoStepId);
               else if (beginner.active) onBeginnerChange(getBeginnerStep(event.target.value).id);
               else onChange(event.target.value);
             }}
           >
-            {fto.active
-              ? ftoSteps.map((item) => (
+            {pyraminx.active
+              ? pyraminxSteps.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
                 ))
-              : beginner.active
-                ? beginnerSteps.map((item, index) => (
+              : fto.active
+                ? ftoSteps.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {index + 1}. {item.name}
+                      {item.name}
                     </option>
                   ))
-                : availableSets.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} · {item.cases.length} cases
-                    </option>
-                  ))}
+                : beginner.active
+                  ? beginnerSteps.map((item, index) => (
+                      <option key={item.id} value={item.id}>
+                        {index + 1}. {item.name}
+                      </option>
+                    ))
+                  : availableSets.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name} · {item.cases.length} cases
+                      </option>
+                    ))}
           </select>
         </label>
       </div>
       <p>
-        {fto.active
-          ? getFtoStep(fto.stepId).summary
-          : beginner.active
-            ? step.summary
-            : set.description}
+        {pyraminx.active
+          ? pyraminxSteps.find((step) => step.id === pyraminx.step)?.summary
+          : fto.active
+            ? getFtoStep(fto.stepId).summary
+            : beginner.active
+              ? step.summary
+              : set.description}
       </p>
     </section>
   );

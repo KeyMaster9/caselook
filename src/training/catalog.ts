@@ -3,6 +3,7 @@ import { cases as pllCases } from '../data/sets/pll.ts';
 import { cases as f2lCases, groups as f2lGroups } from '../data/sets/f2l.ts';
 import type { AlgorithmCase, AlgorithmSet, PuzzleDefinition } from './types.ts';
 import { ftoPuzzle } from './fto.ts';
+import { pyraminxPuzzle } from './pyraminx.ts';
 
 export const puzzles: PuzzleDefinition[] = [
   {
@@ -18,6 +19,7 @@ export const puzzles: PuzzleDefinition[] = [
     ],
   },
   ftoPuzzle,
+  pyraminxPuzzle,
 ];
 
 export const algorithmSets: AlgorithmSet[] = [

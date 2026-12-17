@@ -20,7 +20,7 @@ import { getCaseDiagram } from './training/diagrams';
 import useAppData from './hooks/useAppData';
 import usePwa from './hooks/usePwa';
 import useTheme from './hooks/useTheme';
-import { getPracticeIds, getPracticeData, type PracticeData } from './lib/state';
+import { getPracticeIds, getPracticeData, selectPuzzle, type PracticeData } from './lib/state';
 import AlgorithmEditor from './components/AlgorithmEditor';
 import CaseLibrary from './components/CaseLibrary';
 import PracticeModes from './components/PracticeModes';
@@ -33,8 +33,15 @@ import BeginnerLearning from './components/BeginnerLearning';
 import CrossPreferences from './components/CrossPreferences';
 import { beginnerSteps, getBeginnerStep, type BeginnerStepId } from './training/beginner';
 import { ftoPuzzle, ftoSteps, getFtoStep, type FtoStepId } from './training/fto';
+import {
+  pyraminxPuzzle,
+  pyraminxSteps,
+  pyraminxCases,
+  type PyraminxStep,
+} from './training/pyraminx';
 
 const FtoLearning = lazy(() => import('./components/FtoLearning'));
+const PyraminxLearning = lazy(() => import('./components/PyraminxLearning'));
 
 type Page = 'practice' | 'cases' | 'settings';
 
@@ -62,16 +69,24 @@ export default function App() {
   const set = getAlgorithmSet(data.activeSetId);
   const practiceData = getPracticeData(data);
   const selectedCount = getPracticeIds(practiceData, set).length;
-  const ftoStep = data.fto.active ? getFtoStep(data.fto.stepId) : null;
+  const pyramStep = data.pyraminx.active
+    ? pyraminxSteps.find(({ id }) => id === data.pyraminx.step)!
+    : null;
+  const ftoStep = !pyramStep && data.fto.active ? getFtoStep(data.fto.stepId) : null;
   const beginnerStep =
-    !ftoStep && data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
-  const learning = Boolean(ftoStep || beginnerStep);
+    !pyramStep && !ftoStep && data.beginner.active ? getBeginnerStep(data.beginner.stepId) : null;
+  const learning = Boolean(pyramStep || ftoStep || beginnerStep);
   // Every beginner step is a full-height 3D lesson now, so they all use the cube-lesson shell.
   const cubeLessonActive = beginnerStep !== null && page === 'practice';
-  const puzzle = ftoStep ? ftoPuzzle : puzzles.find((entry) => entry.id === set.puzzleId)!;
+  const puzzle = pyramStep
+    ? pyraminxPuzzle
+    : ftoStep
+      ? ftoPuzzle
+      : puzzles.find((entry) => entry.id === set.puzzleId)!;
   const method = puzzle.methods.find(
     (entry) =>
-      entry.id === (ftoStep ? ftoPuzzle.methods[0].id : beginnerStep ? 'beginner' : set.methodId),
+      entry.id ===
+      (pyramStep || ftoStep ? puzzle.methods[0].id : beginnerStep ? 'beginner' : set.methodId),
   )!;
   const visibleNavigation = navigation.map((entry) => ({
     ...entry,
@@ -156,6 +171,9 @@ export default function App() {
   function selectFtoStep(stepId: FtoStepId) {
     update((previous) => ({ ...previous, fto: { ...previous.fto, stepId } }));
   }
+  function selectPyraminxStep(step: PyraminxStep) {
+    update((previous) => ({ ...previous, pyraminx: { ...previous.pyraminx, step } }));
+  }
 
   return (
     <CubeColorContext.Provider value={data.settings.lastLayerColor}>
@@ -191,18 +209,31 @@ export default function App() {
                 {label}
                 {id === 'cases' && (
                   <span className="nav-count">
-                    {ftoStep
-                      ? ftoSteps.length
-                      : beginnerStep
-                        ? beginnerSteps.length
-                        : set.cases.length}
+                    {pyramStep
+                      ? data.pyraminx.step === 'five'
+                        ? 5
+                        : pyraminxCases.length
+                      : ftoStep
+                        ? ftoSteps.length
+                        : beginnerStep
+                          ? beginnerSteps.length
+                          : set.cases.length}
                   </span>
                 )}
               </a>
             ))}
           </nav>
           <div className="sidebar-progress">
-            {ftoStep ? (
+            {pyramStep ? (
+              <>
+                <div className="sidebar-progress-heading">
+                  <span>Pyraminx L4E</span>
+                </div>
+                <p>
+                  {data.pyraminx.known.length} / {pyraminxCases.length} cases learnt
+                </p>
+              </>
+            ) : ftoStep ? (
               <>
                 <div className="sidebar-progress-heading">
                   <span>FTO Bencisco</span>
@@ -275,7 +306,8 @@ export default function App() {
               <span>
                 <strong>{puzzle.name}</strong>
                 <small>
-                  {method.name} · {ftoStep?.name ?? beginnerStep?.shortName ?? set.name}
+                  {method.name} ·{' '}
+                  {pyramStep?.name ?? ftoStep?.name ?? beginnerStep?.shortName ?? set.name}
                 </small>
               </span>
               <ChevronDown size={15} />
@@ -386,6 +418,19 @@ export default function App() {
                 />
               </Suspense>
             )}
+            {pyramStep && page !== 'settings' && (
+              <Suspense fallback={<p role="status">Loading Pyraminx L4E…</p>}>
+                <PyraminxLearning
+                  state={data.pyraminx}
+                  library={page === 'cases'}
+                  paused={setupOpen || !data.settings.setupComplete}
+                  onChange={(change) =>
+                    update((previous) => ({ ...previous, pyraminx: change(previous.pyraminx) }))
+                  }
+                  onLibrary={(open) => navigate(open ? 'cases' : 'practice')}
+                />
+              </Suspense>
+            )}
             {!learning && page === 'practice' && (
               <PracticeModes
                 key={set.id}
@@ -418,11 +463,13 @@ export default function App() {
               <span>
                 <BookOpen size={12} />
                 {puzzle.name} · {method.name} ·{' '}
-                {ftoStep
-                  ? 'FTO Bencisco lessons'
-                  : beginnerStep
-                    ? '7-step learning path'
-                    : `${set.name} · ${set.cases.length} cases`}
+                {pyramStep
+                  ? '35 cases · V-first'
+                  : ftoStep
+                    ? 'FTO Bencisco lessons'
+                    : beginnerStep
+                      ? '7-step learning path'
+                      : `${set.name} · ${set.cases.length} cases`}
               </span>
             </footer>
           </main>
@@ -461,12 +508,11 @@ export default function App() {
               beginner={data.beginner}
               fto={data.fto}
               onFtoChange={selectFtoStep}
+              pyraminx={data.pyraminx}
+              onPyraminxChange={selectPyraminxStep}
               onPuzzleChange={(id) => {
                 setEditingId(null);
-                update((previous) => ({
-                  ...previous,
-                  fto: { ...previous.fto, active: id === ftoPuzzle.id },
-                }));
+                update((previous) => selectPuzzle(previous, id));
               }}
               onBeginnerChange={selectBeginnerStep}
               onChange={(id) => {
@@ -488,11 +534,13 @@ export default function App() {
               />
             )}
             <p className="modal-copy">
-              {ftoStep
-                ? 'Practise late Bencisco cases, from the last two centres through the final triangles.'
-                : beginnerStep
-                  ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons with colour choices and move explanations. The remaining steps currently show their goals and checks.'
-                  : `${selectedCount} ${set.name} cases in your practice set. Pick a puzzle, method and step here, then choose the cases you want to drill.`}
+              {pyramStep
+                ? 'Relearn the V and the five beginner finishes, or drill the full 35-case L4E set.'
+                : ftoStep
+                  ? 'Practise late Bencisco cases, from the last two centres through the final triangles.'
+                  : beginnerStep
+                    ? 'The cross, first-layer corners and middle-layer edges have interactive 3D lessons with colour choices and move explanations. The remaining steps currently show their goals and checks.'
+                    : `${selectedCount} ${set.name} cases in your practice set. Pick a puzzle, method and step here, then choose the cases you want to drill.`}
             </p>
             {!learning && (
               <label className="editor-selection">
@@ -518,7 +566,11 @@ export default function App() {
                 }}
               >
                 <Grid2X2 size={16} />
-                {learning ? 'View learning path' : 'Choose cases'}
+                {pyramStep
+                  ? 'Browse Pyraminx cases'
+                  : learning
+                    ? 'View learning path'
+                    : 'Choose cases'}
               </button>
               <button
                 className="text-button"

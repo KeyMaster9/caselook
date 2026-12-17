@@ -432,6 +432,7 @@ test('training path defaults to 3×3 CFOP OLL and keeps F2L/OLL/PLL progress sep
   await expect(page.getByLabel('Puzzle', { exact: true }).locator('option')).toHaveText([
     '3×3',
     'FTO',
+    'Pyraminx',
   ]);
   await expect(page.getByLabel('Method', { exact: true }).locator('option')).toHaveText([
     'CFOP',
